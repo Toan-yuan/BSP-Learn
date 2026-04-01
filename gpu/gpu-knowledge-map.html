@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPU 图形渲染知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">KNOWLEDGE MAP</div>
+    <h1>GPU 图形渲染知识图谱</h1>
+    <p class="subtitle">涵盖图形渲染管线、Linux DRM 驱动栈、GEM/TTM 内存与 SoC GPU BringUp 全链路<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">8</span><span class="label">管线阶段</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">驱动栈层次</span></div>
+    <div class="stat"><span class="num">4</span><span class="label">内存子系统</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">BringUp 步骤</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">图形渲染管线</button>
+    <button type="button" class="tab-btn" role="tab">Linux GPU 驱动栈</button>
+    <button type="button" class="tab-btn" role="tab">GPU 内存管理</button>
+    <button type="button" class="tab-btn" role="tab">BringUp 流程</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: 图形渲染管线 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">固定功能与可编程阶段</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:118px" data-mtitle="应用层 (App)" data-mbody="游戏、桌面合成器或浏览器通过图形 API 发起绘制：创建资源、记录绘制命令、管理交换链与帧节奏。嵌入式场景常见 SurfaceFlinger、Wayland Compositor 或 Qt 应用，需理解 vsync 与三缓冲对延迟的影响。">
+          <div class="node-label"><span class="dot"></span>Stage 0</div>
+          <div class="node-name">App</div>
+          <div class="node-desc">应用与合成器</div>
+          <div class="node-detail">帧节奏 · <code>swapchain</code> · vsync</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:118px" data-mtitle="GL / Vulkan API" data-mbody="OpenGL ES 为状态机式立即模式封装；Vulkan 显式管理设备、队列、管线与同步。驱动将 API 调用翻译为命令缓冲与着色器 IR，Mesa 提供 Gallium 或 ANV/Freedreno 等实现，是用户态与内核 DRM 的桥梁。">
+          <div class="node-label"><span class="dot"></span>Stage 1</div>
+          <div class="node-name">GL / Vulkan</div>
+          <div class="node-desc">图形 API 入口</div>
+          <div class="node-detail">GLES · <code>vkQueueSubmit</code> · Mesa</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:125px" data-mtitle="Command Buffer" data-mbody="命令缓冲封装绘制与调度指令：绑定管线、描述符集、顶点/索引缓冲、draw/dispatch。GPU 侧由命令处理器顺序或乱序解析，需与 fence、timeline semaphore 配合保证 CPU-GPU 与 GPU-GPU 依赖正确。">
+          <div class="node-label"><span class="dot"></span>Stage 2</div>
+          <div class="node-name">Command Buffer</div>
+          <div class="node-desc">录制与提交</div>
+          <div class="node-detail"><code>IBO/VBO</code> · fence · 依赖图</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:118px" data-mtitle="Vertex Shader" data-mbody="顶点着色器对每个顶点执行：模型视图投影变换、蒙皮、实例化偏移。输出裁剪空间位置与逐顶点属性，现代 GPU 为 SIMT 执行，驱动负责将 GLSL/SPIR-V 编译为微码或中间 ISA。">
+          <div class="node-label"><span class="dot"></span>Stage 3</div>
+          <div class="node-name">Vertex Shader</div>
+          <div class="node-desc">逐顶点处理</div>
+          <div class="node-detail">MVP · <code>SPIR-V</code> · 实例化</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:118px" data-mtitle="Rasterizer" data-mbody="光栅化将图元离散为片元：透视校正插值、背面剔除、深度/模板早期测试。固定功能单元决定像素覆盖与重心坐标，移动端常有关键字 early-z 与 HSR 类技术减少片元着色器浪费。">
+          <div class="node-label"><span class="dot"></span>Stage 4</div>
+          <div class="node-name">Rasterizer</div>
+          <div class="node-desc">图元→片元</div>
+          <div class="node-detail">early-z · 剔除 · 插值</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:118px" data-mtitle="Fragment Shader" data-mbody="片元着色器计算每采样点颜色：纹理采样、光照 BRDF、混合前输出。与 tile-based GPU 架构下 TBDR 相关：部分硬件在片上 tile 内存完成 blending，驱动需正确声明 subpass 与依赖。">
+          <div class="node-label"><span class="dot"></span>Stage 5</div>
+          <div class="node-name">Fragment Shader</div>
+          <div class="node-desc">逐片元着色</div>
+          <div class="node-detail">TBDR · 纹理 · MRT</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:105px" data-mtitle="ROP" data-mbody="光栅操作处理器执行深度模板测试、混合、逻辑运算与 MSAA resolve，最终写回颜色附件。带宽敏感路径上驱动与硬件协同做压缩与快速清除，影响嵌入式内存功耗与帧率稳定性。">
+          <div class="node-label"><span class="dot"></span>Stage 6</div>
+          <div class="node-name">ROP</div>
+          <div class="node-desc">测试与混合</div>
+          <div class="node-detail">depth test · blend · MSAA</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:118px" data-mtitle="Framebuffer" data-mbody="帧缓冲包含颜色、深度、模板附件，可离屏 FBO 或 swapchain 图像。显示路径经 KMS/DRM 或 Gralloc 与显示控制器握手；零拷贝常依赖 dma-buf 与隐式同步 fence。">
+          <div class="node-label"><span class="dot"></span>Stage 7</div>
+          <div class="node-name">Framebuffer</div>
+          <div class="node-desc">附件与呈现</div>
+          <div class="node-detail"><code>FBO</code> · KMS · dma-buf</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>数据流：</strong>App 录制命令 → API/驱动翻译 → GPU 执行 VS→光栅→FS→ROP → 写回显存 → 显示/合成<br>
+      <strong>同步：</strong><code>fence</code> / timeline / <code>drm_syncobj</code> 贯穿提交与呈现队列<br>
+      <strong>嵌入式要点：</strong>TBDR 与带宽、tile 大小、resolve 时机对功耗影响显著
+    </div>
+    <div class="relate">关联阅读：<strong>本库 01-基础知识/02-图形渲染管线.md</strong> · <strong>03-GPU驱动开发/02-命令提交与调度.md</strong></div>
+    <div class="tip-card"><strong>提示：</strong>调试花屏或撕裂时，先区分是命令序列错误、同步缺失，还是 KMS/显示侧格式与 stride 不匹配。</div>
+  </div>
+
+  <!-- Tab 2: Linux GPU 驱动栈 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">从应用到硬件的六层栈</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="应用层" data-mbody="最终用户进程：游戏、UI、浏览器或 GPGPU 计算任务。通过 EGL/WGL 或 Vulkan Loader 链接到用户态驱动，使用 GBM/EGLSurface 或 swapchain 与窗口系统交互；嵌入式上常与 SurfaceFlinger、libwayland 协作。">
+          <div class="node-label"><span class="dot"></span>Layer 1</div>
+          <div class="node-name">App</div>
+          <div class="node-desc">应用与窗口系统</div>
+          <div class="node-detail">EGL · Vulkan Loader · GBM · Wayland</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Mesa / libdrm" data-mbody="Mesa 实现 OpenGL/Vulkan/OpenCL 前端与中间层；libdrm 提供 ioctl 封装与模式集 API。厂商可闭源用户态栈，但内核侧仍走标准 DRM ioctl；理解 drmPrimeFDToHandle 与 gem flink 对 dma-buf 互通至关重要。">
+          <div class="node-label"><span class="dot"></span>Layer 2</div>
+          <div class="node-name">Mesa / libdrm</div>
+          <div class="node-desc">用户态驱动与封装</div>
+          <div class="node-detail">Gallium · ANV/Freedreno · <code>drmIoctl</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="DRM Core" data-mbody="Linux DRM 子系统核心：设备文件管理、ioctl 分发、驱动注册与 sysfs/debugfs。提供统一抽象使 GPU/KMS 驱动以最小差异接入；驱动作者实现 drm_driver ops 与 file_operations 挂钩。">
+          <div class="node-label"><span class="dot"></span>Layer 3</div>
+          <div class="node-name">DRM Core</div>
+          <div class="node-desc">内核 DRM 核心</div>
+          <div class="node-detail"><code>/dev/dri/card0</code> · <code>drm_dev_register</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="KMS · GEM · Scheduler" data-mbody="KMS 管理显示模式与 plane；GEM 管理图形内存对象与 mmap；DRM Scheduler 统一实体队列与依赖，支持 GPU 复位与抢占。现代驱动常接 drm_gpuvm、drm_exec 等辅助；fence 与 syncobj 在此层标准化。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">KMS · GEM · Scheduler</div>
+          <div class="node-desc">模式集 · 显存 · 调度</div>
+          <div class="node-detail">atomic · <code>drm_gem_shmem</code> · <code>drm_sched</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="GPU Driver (SoC)" data-mbody="厂商 GPU 驱动：platform/acpi 绑定、时钟复位电源域、IRQ 与 ringbuffer/IB 提交、固件加载。实现 gem_create、execbuf 或私有 ioctl，与 IOMMU/SMMU 配置协作；BringUp 阶段重点验证寄存器访问与 hang 恢复。">
+          <div class="node-label"><span class="dot"></span>Layer 5</div>
+          <div class="node-name">GPU Driver</div>
+          <div class="node-desc">SoC 厂商内核驱动</div>
+          <div class="node-detail">probe · PM · hang recovery · fw</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="GPU Hardware" data-mbody="片上图形处理器：着色器核心、纹理单元、ROP、命令前端与内存控制器。物理上通过 AXI/ACE 访问系统 DRAM，与显示子系统、视频编解码器共享带宽；时钟门控与动态电压频率缩放由驱动与 cpufreq/devfreq 策略配合。">
+          <div class="node-label"><span class="dot"></span>Hardware</div>
+          <div class="node-name">GPU Hardware</div>
+          <div class="node-desc">Shader / TMU / ROP / MC</div>
+          <div class="node-detail">DRAM · IOMMU · OPP / DVFS</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>调用链示例：</strong><code>vkQueueSubmit</code> → Mesa WSI → <code>DRM_IOCTL_SYNCOBJ</code> / exec → GPU 固件/CP 解析<br>
+      <strong>显示链：</strong>KMS atomic commit → CRTC/Plane → 物理编码器/DSI/eDP
+    </div>
+  </div>
+
+  <!-- Tab 3: GPU 内存管理 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">内核侧内存抽象</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="GEM" data-mbody="Graphics Execution Manager 定义 drm_gem_object 生命周期：create、close、handle 与 mmap。嵌入式常用 shmem 或 CMA 后备；驱动实现 vmap、prime import/export 与 dma-buf 附件，是用户态与内核共享 buffer 的标准入口。">
+          <div class="node-label"><span class="dot"></span>Subsystem</div>
+          <div class="node-name">GEM</div>
+          <div class="node-desc">通用显存对象与 handle</div>
+          <div class="node-detail"><code>drm_gem_shmem_create</code> · handle · mmap</div>
+        </div>
+        <div class="node wide" data-mtitle="TTM" data-mbody="Translation Table Maps 面向离散 GPU 的页迁移与 GTT/VRAM 管理：放置、驱逐、fault 与 swap。桌面独显驱动常用；部分 SoC 集成 GPU 仅用 GEM+CMA，但若需统一 VM 与迁移仍可借鉴 TTM 概念与 dma_fence 集成。">
+          <div class="node-label"><span class="dot"></span>Subsystem</div>
+          <div class="node-name">TTM</div>
+          <div class="node-desc">页迁移与 GTT/VRAM</div>
+          <div class="node-detail">eviction · <code>ttm_bo</code> · VRAM</div>
+        </div>
+        <div class="node wide" data-mtitle="DMA-BUF" data-mbody="跨设备零拷贝共享：dma_buf fd 可在 GPU、V4L2、DRM KMS 间传递，依赖 dma_fence 表达生产者-消费者同步。Android Gralloc、Wayland 与 camera/display 通路均依赖；驱动实现 attach/detach 与 map_dma_buf。">
+          <div class="node-label"><span class="dot"></span>Interop</div>
+          <div class="node-name">DMA-BUF</div>
+          <div class="node-desc">跨子系统 buffer 共享</div>
+          <div class="node-detail"><code>dma_buf_fd</code> · fence · prime</div>
+        </div>
+        <div class="node wide" data-mtitle="GEM VRAM" data-mbody="drm_gem_vram_helper 等 helper 将 framebuffer 与 VRAM 或 carveout 关联，常见于集成显示控制器的 SoC 与简单 KMS；与 shmem 方案对比需关注 contiguous 约束与 bootloader 保留内存布局。">
+          <div class="node-label"><span class="dot"></span>Helper</div>
+          <div class="node-name">GEM-VRAM</div>
+          <div class="node-desc">帧缓冲与专用显存区</div>
+          <div class="node-detail">carveout · FB · contiguous</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>实践：</strong>排查花屏时确认 <code>dma_buf</code> 的 modifier、stride 与硬件对齐要求一致；多设备共享务必检查 fence 方向与信号时机。</div>
+  </div>
+
+  <!-- Tab 4: BringUp 流程 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">SoC GPU BringUp 六步</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="资料准备" data-mbody="收集 TRM、寄存器手册、固件发布说明、参考 BSP 与上游驱动 diff；确认 GPU IP 版本、支持的 API 级别与所需微码。建立问题清单：电源域、时钟树、复位序列、安全启动是否影响固件加载。">
+          <div class="node-label"><span class="dot"></span>Step 1</div>
+          <div class="node-name">资料准备</div>
+          <div class="node-desc">手册 · 固件 · 参考代码</div>
+          <div class="node-detail">TRM · fw blob · IP 版本</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="DTS / 时钟" data-mbody="设备树描述 GPU 节点：reg、interrupts、clocks、resets、power-domains、iommus；核对 opp 表与 interconnect 带宽节点。错误时钟频率会导致 hang 或极低性能；需与 clk 驱动同事对齐 parents 与 gate。">
+          <div class="node-label"><span class="dot"></span>Step 2</div>
+          <div class="node-name">DTS / 时钟</div>
+          <div class="node-desc">reg · IRQ · clk · pd</div>
+          <div class="node-detail"><code>#clock-cells</code> · OPP · interconnect</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="固件加载" data-mbody="通过 request_firmware 或早期加载接口拉取 CP/PFP/ME 等微码；验证签名与路径。失败时检查 sysfs 固件目录、initramfs 与内核 CONFIG_FW_LOADER；部分平台需 TrustZone 授权后才能访问固件接口。">
+          <div class="node-label"><span class="dot"></span>Step 3</div>
+          <div class="node-name">固件加载</div>
+          <div class="node-desc">request_firmware · 安全</div>
+          <div class="node-detail"><code>/lib/firmware</code> · TZ · 版本匹配</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="基础渲染" data-mbody="最小化验证：用户态简单 clear 或 triangle、kmscube 或 glmark；确认 GEM alloc、提交路径、IRQ 与 fence 完成。使用 drm_info、modetest 检查 KMS；若仅 GPU 无显示可依赖 offscreen 与 dma-buf export 测试。">
+          <div class="node-label"><span class="dot"></span>Step 4</div>
+          <div class="node-name">基础渲染</div>
+          <div class="node-desc">clear / triangle / kmscube</div>
+          <div class="node-detail">GEM submit · IRQ · fence</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="性能调优" data-mbody="启用 devfreq/governor、检查带宽瓶颈与 GPU 利用率工具；对比 baselines，调 OPP、interconnect、内存类型（CMA 大小与 placement）。分析 TBDR 场景下的 overdraw 与 resolve 开销，必要时与图形栈同事联调。">
+          <div class="node-label"><span class="dot"></span>Step 5</div>
+          <div class="node-name">性能调优</div>
+          <div class="node-desc">DVFS · 带宽 · profile</div>
+          <div class="node-detail">simpleperf · GPU trace · bw</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="稳定性" data-mbody="压力测试：长时间 glmark、切换 suspend/resume、热插拔显示、并发 camera+GPU；验证 hang recovery、timeout 与 GPU 复位后用户态恢复。建立 CI 或 nightly 任务回归固件与内核版本组合。">
+          <div class="node-label"><span class="dot"></span>Step 6</div>
+          <div class="node-name">稳定性</div>
+          <div class="node-desc">压测 · 休眠 · 恢复</div>
+          <div class="node-detail">hang recovery · reset · 回归</div>
+        </div>
+      </div>
+    </div>
+    <div class="relate">详见 <strong>05-BringUp流程/</strong> 各篇与 <strong>04-BringUp-Checklist.md</strong></div>
+  </div>
+
+  <!-- Tab 5: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · DRM GPU 驱动骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="drm_driver 注册" data-mbody="GPU 驱动通过 drm_dev_alloc 分配 drm_device，填充 drm_driver 结构体（含 fops、driver_features、ioctls）后 drm_dev_register 注册。driver_features 标志位控制 GEM/PRIME/RENDER_NODE 等能力。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">drm_driver 注册</div>
+          <div class="node-desc">drm_dev_alloc · drm_dev_register · driver_features · fops</div>
+          <div class="node-detail"><code>drm_dev_register</code> · <code>driver_features</code> · <code>fops</code></div>
+        </div>
+        <div class="node wide" data-mtitle="GEM 内存管理" data-mbody="GEM (Graphics Execution Manager) 管理 GPU 显存对象。驱动实现 gem_create_object、gem_prime_import/export 支持 DMA-BUF 跨设备共享。mmap 回调为用户态提供 CPU 映射。TTM 适用于离散 GPU 多内存域管理。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">GEM 内存管理</div>
+          <div class="node-desc">drm_gem_object · mmap · prime import/export</div>
+          <div class="node-detail"><code>drm_gem_object</code> · DMA-BUF · TTM</div>
+        </div>
+        <div class="node wide" data-mtitle="GPU 命令提交" data-mbody="GPU 命令通过驱动私有 IOCTL 提交。drm_sched (GPU scheduler) 管理作业队列，硬件完成后通过 dma_fence signal 通知等待者。同步机制保证 CPU-GPU、GPU-GPU 间的数据一致性。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">GPU 命令提交</div>
+          <div class="node-desc">私有 IOCTL · job queue · fence 同步</div>
+          <div class="node-detail"><code>drm_sched</code> · <code>dma_fence</code> · IOCTL</div>
+        </div>
+        <div class="node wide" data-mtitle="IRQ 与电源管理" data-mbody="GPU 中断处理包括 job completion、page fault、thermal event。Runtime PM 在 idle 时关闭 GPU 电源域。devfreq 框架根据负载动态调节 GPU 频率，平衡性能与功耗。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">IRQ 与电源管理</div>
+          <div class="node-desc">中断处理 · Runtime PM · 频率调节</div>
+          <div class="node-detail">IRQ · <code>runtime_pm</code> · devfreq</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>模板文件：</strong><code>gpu/03-GPU驱动开发/04-gpu_driver_template.c</code>
+    </div>
+
+    <div class="section-title">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="GPU Hang" data-mbody="现象：画面冻结，日志 GPU fault/timeout。排查：fence timeout、TDR 机制、固件状态、频率。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">GPU Hang</div>
+          <div class="node-desc">现象：画面冻结，日志 GPU fault/timeout</div>
+          <div class="node-detail">排查：fence timeout / TDR 机制 / 固件状态 / 频率</div>
+        </div>
+        <div class="node wide" data-mtitle="渲染花屏" data-mbody="现象：3D 渲染结果异常。排查：shader 编译、texture format、GEM buffer 同步、overdraw。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">渲染花屏</div>
+          <div class="node-desc">现象：3D 渲染结果异常</div>
+          <div class="node-detail">排查：shader 编译 / texture format / GEM buffer 同步 / overdraw</div>
+        </div>
+        <div class="node wide" data-mtitle="性能不达标" data-mbody="现象：FPS 低于预期。排查：GPU 频率、带宽、Shader 复杂度、overdraw、CPU bound。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">性能不达标</div>
+          <div class="node-desc">现象：FPS 低于预期</div>
+          <div class="node-detail">排查：GPU 频率 / 带宽 / Shader 复杂度 / overdraw / CPU bound</div>
+        </div>
+        <div class="node wide" data-mtitle="内存不足" data-mbody="现象：alloc 失败或 OOM。排查：GEM handle 泄漏、buffer 回收策略、CMA 大小。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">内存不足</div>
+          <div class="node-desc">现象：alloc 失败或 OOM</div>
+          <div class="node-detail">排查：GEM handle 泄漏 / buffer 回收策略 / CMA 大小</div>
+        </div>
+        <div class="node wide" data-mtitle="Vulkan 兼容性" data-mbody="现象：Vulkan 应用崩溃或功能缺失。排查：VK_LAYER_VALIDATION、driver 版本、feature support。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">Vulkan 兼容性</div>
+          <div class="node-desc">现象：Vulkan 应用崩溃或功能缺失</div>
+          <div class="node-detail">排查：VK_LAYER_VALIDATION / driver 版本 / feature support</div>
+        </div>
+        <div class="node wide" data-mtitle="Thermal 降频卡顿" data-mbody="现象：持续渲染后 FPS 骤降。排查：thermal zone、cooling device、DCVS、散热。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">Thermal 降频卡顿</div>
+          <div class="node-desc">现象：持续渲染后 FPS 骤降</div>
+          <div class="node-detail">排查：thermal zone / cooling device / DCVS / 散热</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">关键调试工具</div>
+    <div class="tip-card"><strong>工具链：</strong>kmscube / glmark2（GPU 基准测试）· apitrace（GL 调用追踪）· Perfetto GPU track · <code>/sys/class/devfreq/</code> · <code>dmesg | grep drm/gpu/adreno/mali</code> · RenderDoc</div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">GPU 快稳省 · 摘要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · GPU 性能与流畅" data-mbody="GPU 频率与 OPP 策略配合 boost 尽快达到目标性能；Shader 与渲染路径优化、减少 Overdraw 与无效片元；帧率侧结合 DVFS 与 frame pacing，降低抖动与掉帧感知。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快</div>
+          <div class="node-desc">GPU 频率 boost、Shader 优化、Overdraw 减少</div>
+          <div class="node-detail">帧率平滑 · DVFS · frame pacing</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · GPU 可靠与长期运行" data-mbody="GPU Hang 检测、fence 超时与 TDR/复位恢复路径；防范用户态与内核 GEM 对象泄漏；长时间渲染与合成压测验证；Thermal throttling 时平滑降频，避免阶梯式卡顿。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳</div>
+          <div class="node-desc">GPU Hang 与 TDR 恢复、内存泄漏防护</div>
+          <div class="node-detail">长时间渲染稳定性 · Thermal throttling 平滑</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · GPU 功耗" data-mbody="Idle 后快速进入时钟/电源门控与低漏电状态；devfreq governor 按负载选频；渲染负载自适应降频与场景策略；显示通路联动（屏幕刷新率、合成负载）降低无效 GPU 唤醒。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省</div>
+          <div class="node-desc">GPU idle 低功耗、devfreq governor 调优</div>
+          <div class="node-detail">渲染负载自适应降频 · Display 联动省电</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>延伸阅读：</strong>详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>GPU 图形渲染知识图谱 · <span>DRM · Mesa · GEM · BringUp</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

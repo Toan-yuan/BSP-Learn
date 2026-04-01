@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android 系统知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">KNOWLEDGE MAP</div>
+    <h1>Android 系统知识图谱</h1>
+    <p class="subtitle">涵盖系统分层架构、启动流程、图形渲染 Pipeline、Binder IPC 与安全模型<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">5</span><span class="label">系统层次</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">启动阶段</span></div>
+    <div class="stat"><span class="num">7</span><span class="label">图形节点</span></div>
+    <div class="stat"><span class="num">4</span><span class="label">安全机制</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">系统分层</button>
+    <button type="button" class="tab-btn" role="tab">启动流程</button>
+    <button type="button" class="tab-btn" role="tab">图形 Pipeline</button>
+    <button type="button" class="tab-btn" role="tab">Binder IPC</button>
+    <button type="button" class="tab-btn" role="tab">安全模型</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: 系统分层 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">五层垂直架构</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="App Framework 应用框架层" data-mbody="应用框架层向开发者暴露 Java/Kotlin API（Activity、Service、ContentProvider、Broadcast 等），并通过 Binder 调用系统服务。WindowManager、PackageManager、CameraManager 等 Manager 多为代理，真正逻辑在 SystemServer 进程的服务实现中完成，形成清晰的进程边界与权限校验入口。">
+          <div class="node-label"><span class="dot"></span>Layer 1</div>
+          <div class="node-name">App Framework</div>
+          <div class="node-desc">Java/Kotlin API、四大组件与系统 Manager 代理，经 Binder 访问远端服务</div>
+          <div class="node-detail"><code>Activity</code> · <code>Context</code> · <code>ServiceManager</code> 查找 · JNI 边界</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="System Services 系统服务层" data-mbody="SystemServer 中运行的核心服务：AMS 管理 Activity 栈与进程生命周期，WMS 负责窗口层级与输入分发，PMS 解析 APK 与权限，InputFlinger 处理触摸键鼠。服务以 SystemService 形式注册，通过 ServiceManager 暴露 Binder 接口，与 Zygote fork 出的应用进程跨进程协作。">
+          <div class="node-label"><span class="dot"></span>Layer 2</div>
+          <div class="node-name">System Services</div>
+          <div class="node-desc">AMS、WMS、PMS 等运行在 SystemServer，统一由 init 拉起</div>
+          <div class="node-detail"><code>SystemServer</code> · <code>ActivityManagerService</code> · <code>WindowManagerService</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="HAL / HIDL / AIDL 硬件抽象层" data-mbody="HAL 将内核与 SoC 能力封装为稳定接口：旧版 HIDL（.hal）、新版 AIDL HAL、Treble 下 vendor 分区与 system 分区通过 Binderized HAL 通信。Camera、Audio、Graphics 等模块由厂商实现，Framework 仅依赖接口定义，便于系统升级与 GMS 认证兼容。">
+          <div class="node-label"><span class="dot"></span>Layer 3</div>
+          <div class="node-name">HAL / HIDL / AIDL</div>
+          <div class="node-desc">硬件抽象接口、Vendor 实现与 Treble 分区隔离</div>
+          <div class="node-detail"><code>android.hardware.*</code> · Binderized HAL · <code>vendor.img</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Linux Kernel 内核层" data-mbody="Linux 内核提供进程调度、内存管理、网络协议栈与驱动框架；Android 增量包括 Binder 驱动（/dev/binder）、Ashmem、Logger、WakeLock 等。厂商内核模块驱动显示、相机、存储与电源，与 HAL 通过 ioctl、sysfs、Netlink 等机制交互，SELinux 在内核 LSM 钩子强制执行域策略。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">Linux Kernel</div>
+          <div class="node-desc">Binder、驱动子系统、调度与 LSM/SELinux 钩子</div>
+          <div class="node-detail"><code>/dev/binder</code> · <code>ION/DMA-BUF</code> · <code>dm-verity</code> 下层块设备</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Hardware 硬件层" data-mbody="物理硬件包括 SoC（CPU、GPU、ISP、NPU）、LPDDR、eUFS/UFS、PMIC、传感器与显示面板。显示链路经 DSI/eDP 连接面板，触摸经 I2C/SPI；硬件能力通过设备树或 ACPI 描述，由 Bootloader 与内核初始化后向上暴露给 HAL 与 Framework，形成自底向上的能力栈。">
+          <div class="node-label"><span class="dot"></span>Hardware</div>
+          <div class="node-name">Hardware</div>
+          <div class="node-desc">SoC、存储、显示面板、传感器与电源管理实体</div>
+          <div class="node-detail">DTS / ACPI · PMIC · <code>DRM/KMS</code> 物理输出</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>依赖关系：</strong>App → Framework API → SystemServer 服务 → HAL 接口实现 → 内核驱动 → 硬件寄存器与外设<br>
+      <strong>进程视图：</strong>应用进程、<code>system_server</code>、<code>surfaceflinger</code>、<code>hal</code> 守护进程与内核线程协同完成一次完整调用链
+    </div>
+  </div>
+
+  <!-- Tab 2: 启动流程 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">六步启动链</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="Bootloader 引导加载程序" data-mbody="Bootloader（如 ABL/LK）在 ROM 或 eUFS 早期分区执行：校验 boot/recovery 镜像签名、加载内核与 ramdisk 到内存、传入内核命令行与设备树。关键配置包括 <code>androidboot.*</code> 参数、slot 选择（A/B OTA）与 AVB 状态；完成后跳转到内核入口，用户态尚未存在。">
+          <div class="node-label"><span class="dot"></span>Stage 1</div>
+          <div class="node-name">Bootloader</div>
+          <div class="node-desc">校验与加载 boot.img、传递 cmdline 与 dtb，可选 unlock 与 AVB 交互</div>
+          <div class="node-detail"><code>fastboot</code> · AVB · A/B slot · <code>androidboot.verifiedbootstate</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Kernel Linux 内核启动" data-mbody="内核解压后初始化 MMU、调度器、驱动子系统，挂载早期 root（ramdisk 或 system as root），启动 kthreadd 与内核工作队列。Android 特有：binder_init、selinux_setup、初始化 ION/DMA-BUF；initramfs 中的 first stage init 可能负责解密或切换 root，再 exec 到用户态 init。">
+          <div class="node-label"><span class="dot"></span>Stage 2</div>
+          <div class="node-name">Kernel</div>
+          <div class="node-desc">驱动 probe、Binder/SELinux 早期初始化、挂载与 handoff 到 init</div>
+          <div class="node-detail"><code>start_kernel</code> · <code>init/main.c</code> · 设备节点 <code>/dev/*</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="init 用户态第一阶段" data-mbody="Android init（<code>/system/bin/init</code>）解析 <code>init.rc</code> 与 <code>*.rc</code>：建立目录、挂载分区（system/vendor/product）、启动 ueventd、创建服务条目。Second stage 继续执行 <code>late-fs</code>、<code>post-fs-data</code>，启动 vold、logd、servicemanager 等关键守护；<code>init.rc</code> 定义 class core/main 与 oneshot 服务依赖顺序。">
+          <div class="node-label"><span class="dot"></span>Stage 3</div>
+          <div class="node-name">init</div>
+          <div class="node-desc">解析 RC、挂载分区、按 class 启动核心守护与服务管理器</div>
+          <div class="node-detail"><code>init.rc</code> · <code>servicemanager</code> · <code>vold</code> · <code>ueventd</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Zygote 应用进程孵化器" data-mbody="Zygote 由 init 通过 <code>app_process</code> 启动，预加载常用类与资源以缩短应用冷启动；监听 USAP/ socket 请求后 fork 子进程并执行 <code>RuntimeInit</code>，子进程成为目标 App。64 位与 32 位可能各有一个 zygote；ART 在 Zygote 内完成部分 JIT/解释器环境准备，fork 后 copy-on-write 共享只读页。">
+          <div class="node-label"><span class="dot"></span>Stage 4</div>
+          <div class="node-name">Zygote</div>
+          <div class="node-desc">预加载 Framework、fork 应用进程、与 system_server 通过 socket 协作</div>
+          <div class="node-detail"><code>app_process</code> · <code>ZygoteServer</code> · USAP · ART preload</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="SystemServer 系统服务宿主" data-mbody="SystemServer 在 Zygote fork 出的独立进程中运行 <code>com.android.server.SystemServer</code>：依次启动 Bootstrap、Core、Other 阶段服务，注册 AMS、WMS、PMS、PowerManager 等到 ServiceManager。完成 boot_completed 广播前需满足多条件（加密状态、默认应用就绪等）；此阶段决定桌面能否显示与交互。">
+          <div class="node-label"><span class="dot"></span>Stage 5</div>
+          <div class="node-name">SystemServer</div>
+          <div class="node-desc">三阶段启动系统服务、注册 Binder、发出 BOOT_COMPLETED</div>
+          <div class="node-detail"><code>startBootstrapServices</code> · <code>ActivityManagerService.systemReady</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Launcher 桌面与可见启动完成" data-mbody="Launcher 作为 HOME Activity 由 AMS 在解锁后或首次启动时拉起，显示应用网格与 Widget；SystemUI 与 Launcher 协同完成状态栏、导航栏与最近任务。从用户视角开机完成以 Launcher 可见与可交互为标志，背后仍有延迟加载服务与 JobScheduler 任务在运行。">
+          <div class="node-label"><span class="dot"></span>Stage 6</div>
+          <div class="node-name">Launcher</div>
+          <div class="node-desc">HOME Intent、与 SystemUI 协同、用户可感知的“启动完成”界面</div>
+          <div class="node-detail"><code>CATEGORY_HOME</code> · <code>Launcher3</code> · Recents / Overview</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>调试提示：</strong>通过 <code>logcat -b events</code> 观察 <code>am_proc_start</code>、<code>sys_boot_completed</code>；<code>dmesg</code> 查看内核与 init 阶段错误；卡顿常卡在 mount、解密或某服务 <code>systemReady</code> 阻塞。</div>
+  </div>
+
+  <!-- Tab 3: 图形 Pipeline -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">显示合成流水线（7 节点）</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:140px" data-mtitle="App Canvas / GL / Vulkan" data-mbody="应用在 UI 线程或专用线程通过 Skia 软件绘制或 HWUI，亦可通过 OpenGL ES、Vulkan 渲染到 Surface；BufferProducer 将 dequeue 到的 GraphicBuffer 填充后 queue 回 BufferQueue。View 层级与硬件加速决定是否走 DisplayList 与 GPU 路径；SurfaceView/TextureView 拥有独立 Surface 与合成层级。">
+          <div class="node-label"><span class="dot"></span>Producer</div>
+          <div class="node-name">App Canvas / GL</div>
+          <div class="node-desc">Skia、HWUI 或 GLES/Vulkan 写入 Surface</div>
+          <div class="node-detail"><code>Surface</code> · <code>dequeueBuffer</code> · <code>queueBuffer</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="RenderThread 渲染线程" data-mbody="RenderThread 承担部分 UI 任务的 GPU 提交与 fence 同步，减轻主线程负担；与 Choreographer 的 vsync 信号对齐帧节奏。它处理 DisplayList 回放、阴影与复杂 Path 的栅格化委托，通过 EGL 与当前 Surface 的 ANativeWindow 绑定完成交换缓冲。">
+          <div class="node-label"><span class="dot"></span>Thread</div>
+          <div class="node-name">RenderThread</div>
+          <div class="node-desc">GPU 提交、fence 与 Choreographer 协同</div>
+          <div class="node-detail"><code>EGLSurface</code> · <code>Choreographer</code> · vsync</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="SurfaceFlinger 合成服务" data-mbody="SurfaceFlinger 作为系统 Composer 服务消费各 Layer 的 BufferQueue，按 z-order 合成到主显示或虚拟显示；使用 OpenGL ES 或 Composer HAL 将合成卸载到硬件。它处理 Layer 的可见区域、透明度与 HDR 元数据，输出最终帧给 HWC；以独立进程高优先级运行以保证帧稳定。">
+          <div class="node-label"><span class="dot"></span>Composer</div>
+          <div class="node-name">SurfaceFlinger</div>
+          <div class="node-desc">Layer 合成、BufferQueue 消费与提交到 HWC</div>
+          <div class="node-detail"><code>surfaceflinger</code> · <code>Layer</code> · <code>HWComposer</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="HWComposer 硬件合成器" data-mbody="HWComposer（Composer HAL）决定哪些 Layer 可由显示控制器 Overlay 完成、哪些需 GPU 合成；返回策略与 release fence。厂商实现对接 SoC DPU：支持多层 blending、旋转缩放与色彩空间转换，降低 GPU 与带宽压力，是功耗与流畅度的关键调优点。">
+          <div class="node-label"><span class="dot"></span>HAL</div>
+          <div class="node-name">HWComposer</div>
+          <div class="node-desc">Overlay 决策、Composer HAL 与 release fence</div>
+          <div class="node-detail"><code>IComposer</code> · <code>validateDisplay</code> · present</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="DRM / KMS 内核显示栈" data-mbody="内核 DRM 子系统管理 KMS（Mode Setting）：CRTC、Plane、Connector 与 Encoder 抽象连接面板与 PHY。Atomic Commit 保证模式集与 framebuffer 切换的原子性；与 Gralloc 分配的 dma-buf fd 绑定为 framebuffer 对象，供用户态 Composer 与内核共享同一物理内存描述。">
+          <div class="node-label"><span class="dot"></span>Kernel</div>
+          <div class="node-name">DRM / KMS</div>
+          <div class="node-desc">CRTC/Plane、atomic commit 与 framebuffer 绑定</div>
+          <div class="node-detail"><code>drmModeAtomicCommit</code> · dma-buf</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="Display Controller 显示控制器" data-mbody="SoC 内显示控制器（DPU）负责从内存取图、缩放、色彩管理与送面板时序；支持多管道与 Write-Back 路径。与 DSI/eDP PHY 协同输出像素时钟与数据 lane；低功耗场景下可切换自刷新面板与 partial update 以降低刷新功耗。">
+          <div class="node-label"><span class="dot"></span>SoC</div>
+          <div class="node-name">Display Controller</div>
+          <div class="node-desc">DPU、内存到面板的像素管线</div>
+          <div class="node-detail">Overlay 引擎 · <code>DSI</code> / <code>eDP</code> PHY</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="Panel 显示面板" data-mbody="LCD/OLED 面板接收时序与图像数据完成发光或透光调制；可集成 TDDI、内嵌 DSC 与可变刷新率。亮度由背光 PMIC 或 OLED 电流控制；工厂校准 gamma 与色温写入 NVM，与上层色彩管理（ColorDisplayService）共同决定最终观感。">
+          <div class="node-label"><span class="dot"></span>Output</div>
+          <div class="node-name">Panel</div>
+          <div class="node-desc">物理像素输出、背光与刷新率</div>
+          <div class="node-detail">OLED / LCD · <code>brightness</code> · DSC</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>BufferQueue：</strong>生产者-消费者队列，连接 <code>BufferQueueProducer</code> 与 <code>BufferQueueConsumer</code>，管理 <code>GraphicBuffer</code> 槽位与已释放缓冲的回收。<br>
+      <strong>Gralloc：</strong><code>IGraphicBufferAllocator</code> 分配带 stride/format 的图形缓冲，底层多用 <code>ION</code> 或 dma-buf heap，供 GLES/Vulkan/SurfaceFlinger 零拷贝共享。<br>
+      <strong>Fence：</strong><code>sync_fence</code> 同步 GPU 与显示引擎完成信号，避免 tearing；<code>acquireFence</code> / <code>releaseFence</code> 贯穿 queueBuffer 与 present 全链路。
+    </div>
+  </div>
+
+  <!-- Tab 4: Binder IPC -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Binder 主路径</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="Binder Client 客户端" data-mbody="客户端进程持有远端 Binder 代理（BpBinder / Java Proxy），通过 libbinder 发起 transact：将方法码与 Parcel 数据写入驱动。线程池在 Binder 线程上接收回调；调用前常经 ServiceManager 或 Context 获取接口句柄。AIDL 生成的 Stub/Proxy 封装了序列化与线程调度细节。">
+          <div class="node-label"><span class="dot"></span>Client</div>
+          <div class="node-name">Client</div>
+          <div class="node-desc">应用或系统服务发起 IPC，经 Proxy 与驱动交互</div>
+          <div class="node-detail"><code>BpBinder</code> · <code>transact</code> · AIDL Proxy</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Binder Driver 内核驱动" data-mbody="/dev/binder 驱动维护进程内 binder_proc、binder_thread 与 binder_node 红黑树，完成引用计数、死亡通知与事务调度。数据经 mmap 在用户与内核间映射同一块内核缓冲区，减少拷贝；事务过大时走异步队列或返回错误。SELinux 对 binder 调用有独立 allow 规则与类型标签。">
+          <div class="node-label"><span class="dot"></span>Driver</div>
+          <div class="node-name">Binder Driver</div>
+          <div class="node-desc">事务队列、内存映射、引用与死亡回调</div>
+          <div class="node-detail"><code>binder_ioctl</code> · <code>BC_TRANSACTION</code> · context mgr</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Binder Server 服务端" data-mbody="服务端在 BBinder / Stub 上实现 onTransact，解析 Parcel 并写回 reply；线程池由 ProcessState 启动默认 binder 线程数，可动态注册。Zygote 子进程与 system_server 均注册大量服务；权限检查常在服务端结合 UID/PID 与权限常量完成。">
+          <div class="node-label"><span class="dot"></span>Server</div>
+          <div class="node-name">Server</div>
+          <div class="node-desc">BBinder/Stub 处理事务、权限与业务逻辑</div>
+          <div class="node-detail"><code>BBinder</code> · <code>onTransact</code> · <code>checkCallingPermission</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-title" style="margin-top:24px">相关组件</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="ServiceManager 服务注册表" data-mbody="servicemanager 作为 Binder 上下文管理器，提供 addService/getService 清单；init 早期启动保证其他服务可注册。VINTF manifest 描述 HAL 实例与版本；hwservicemanager 服务 vendor 侧。服务名与接口版本是跨版本兼容与调试 binder 找不到服务的关键检查点。">
+          <div class="node-label"><span class="dot"></span>Registry</div>
+          <div class="node-name">ServiceManager</div>
+          <div class="node-desc">Binder 名字服务、HAL 与系统服务注册发现</div>
+          <div class="node-detail"><code>defaultServiceManager</code> · <code>hwservicemanager</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Parcel 序列化容器" data-mbody="Parcel 是 Binder 载荷的线性序列化缓冲区，支持基本类型、String、IBinder、FileDescriptor 与自定义 Parcelable。写入顺序必须与读取严格一致；fd 会 dup 到对端进程。大数据可考虑 ashmem 或共享内存配合小 Parcel 传句柄，避免单次事务体积过大。">
+          <div class="node-label"><span class="dot"></span>Payload</div>
+          <div class="node-name">Parcel</div>
+          <div class="node-desc">跨进程读写结构化数据与文件描述符</div>
+          <div class="node-detail"><code>writeInterfaceToken</code> · <code>enforceInterface</code></div>
+        </div>
+        <div class="node wide" data-mtitle="AIDL Android 接口定义" data-mbody="AIDL 定义 .aidl 接口，构建时生成 Java/C++/Rust Stub；支持 oneway、parcelable 与 union。Android 12+ 优先 AIDL HAL 替代 HIDL；版本化通过 aidl_interface 的 stable 属性与 VINTF 矩阵约束，保证 system-vendor 边界可升级。">
+          <div class="node-label"><span class="dot"></span>IDL</div>
+          <div class="node-name">AIDL</div>
+          <div class="node-desc">接口代码生成、oneway 与稳定 AIDL 模块</div>
+          <div class="node-detail"><code>.aidl</code> · <code>Parcelable</code> · VINTF</div>
+        </div>
+        <div class="node wide" data-mtitle="HIDL 旧版 HAL 接口" data-mbody="HIDL 使用 .hal 与 hwbinder 设备（/dev/hwbinder），支持 passthrough 与同进程调用优化。Treble 引入后 vendor 实现与 system 分离；新平台逐步迁移到 AIDL，但存量设备与部分子系统仍依赖 HIDL 版本矩阵与兼容性测试。">
+          <div class="node-label"><span class="dot"></span>Legacy</div>
+          <div class="node-name">HIDL</div>
+          <div class="node-desc">.hal、hwbinder 与 passthrough 模式</div>
+          <div class="node-detail"><code>/dev/hwbinder</code> · <code>passthrough</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 5: 安全模型 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">四类安全机制</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="SELinux 强制访问控制" data-mbody="SELinux 为 MAC：每个主体（进程）与客体（文件、socket、binder）带安全上下文，策略规则决定 allow/deny，不受 UID 单独绕过。sepolicy 分 platform 与 vendor 分区合并；neverallow 约束危险权限。问题排查常用 <code>audit2allow</code> 与 <code>dmesg</code> 中的 avc denied 日志定位缺失规则。">
+          <div class="node-label"><span class="dot"></span>MAC</div>
+          <div class="node-name">SELinux</div>
+          <div class="node-desc">域与类型强制、sepolicy 与 AVC 审计</div>
+          <div class="node-detail"><code>sepolicy</code> · <code>avc: denied</code> · <code>setenforce</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Verified Boot 验证启动" data-mbody="AVB/dm-verity 保证 boot/system/vendor 等分区哈希链完整，防篡改。启动状态分 green/yellow/orange/red 影响密钥认证与企业策略；rollback 索引防止降级攻击。解锁 Bootloader 会改变 verifiedbootstate 并清空部分凭据存储策略。">
+          <div class="node-label"><span class="dot"></span>Boot</div>
+          <div class="node-name">Verified Boot</div>
+          <div class="node-desc">AVB、dm-verity 与防回滚</div>
+          <div class="node-detail"><code>vbmeta</code> · <code>dm-verity</code> · <code>androidboot.vbmeta.*</code></div>
+        </div>
+        <div class="node wide" data-mtitle="FBE 文件级加密" data-mbody="FBE（File-Based Encryption）按用户与 CE/DE 目录加密：凭据加密区需用户解锁后可用，设备加密区启动早期可读。密钥由 Gatekeeper/Weaver 与用户秘密派生；多用户与 Direct Boot 场景下需注意通知与 Launcher 对 DE 存储的依赖。">
+          <div class="node-label"><span class="dot"></span>Storage</div>
+          <div class="node-name">FBE</div>
+          <div class="node-desc">按文件加密、CE/DE 与 Direct Boot</div>
+          <div class="node-detail"><code>vold</code> · <code>CE</code> / <code>DE</code> · Keymaster</div>
+        </div>
+        <div class="node wide" data-mtitle="Keystore / TEE 密钥与可信执行" data-mbody="Android Keystore 提供密钥生成、 attest 与硬件绑定；敏感操作在 TEE（如 ARM TrustZone）或 StrongBox 内执行，应用层仅得密钥别名与非对称封装。KeyMint/Keymaster HAL 定义与验证启动、设备标识证明（ID attestation）联动，支撑 DRM 与支付级安全场景。">
+          <div class="node-label"><span class="dot"></span>Crypto</div>
+          <div class="node-name">Keystore / TEE</div>
+          <div class="node-desc">硬件密钥、attestation 与 KeyMint HAL</div>
+          <div class="node-detail"><code>KeyStore</code> · <code>KeyMint</code> · StrongBox</div>
+        </div>
+      </div>
+    </div>
+    <div class="relate"><strong>纵深防御：</strong>应用签名与沙箱 UID、运行时权限、网络安全配置与上述机制叠加，共同构成 Android 威胁模型下的默认防护面。</div>
+  </div>
+
+  <!-- Tab 6: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · Android AIDL HAL 骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="AIDL 接口定义" data-mbody="Android 12+ 推荐使用 AIDL HAL 替代 HIDL。接口文件定义在 hardware/interfaces/ 下，使用 @VintfStability 注解确保跨版本兼容。编译系统自动生成 NDK 后端存根代码。">
+          <div class="node-label"><span class="dot"></span>AIDL</div>
+          <div class="node-name">AIDL 接口定义</div>
+          <div class="node-desc"><code>.aidl</code> 文件、<code>@VintfStability</code>、ndk_platform 后端</div>
+          <div class="node-detail"><code>hardware/interfaces/</code> · NDK 存根</div>
+        </div>
+        <div class="node wide" data-mtitle="HAL Service 实现" data-mbody="HAL Service 继承 AIDL 生成的 BnXxx 基类，实现接口方法。main() 函数中通过 AServiceManager_addService 注册到 ServiceManager，并启动 Binder 线程池处理客户端请求。">
+          <div class="node-label"><span class="dot"></span>Service</div>
+          <div class="node-name">HAL Service 实现</div>
+          <div class="node-desc">BnHal 继承、<code>main()</code> 注册服务、Binder 线程池</div>
+          <div class="node-detail"><code>BnXxx</code> · <code>AServiceManager_addService</code></div>
+        </div>
+        <div class="node wide" data-mtitle="硬件访问层" data-mbody="HAL 通过 open/ioctl 访问 /dev/ 设备节点或通过 sysfs 读写属性与内核驱动交互。SELinux 策略需为 HAL 进程配置 device、file 访问权限，否则会出现 avc denied。">
+          <div class="node-label"><span class="dot"></span>Driver</div>
+          <div class="node-name">硬件访问层</div>
+          <div class="node-desc">ioctl/sysfs 读写、<code>/dev/</code> 设备节点、SELinux 权限</div>
+          <div class="node-detail"><code>open</code> · <code>ioctl</code> · <code>avc denied</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Manifest 与 init.rc" data-mbody="HAL 需在 vendor manifest.xml 中声明接口版本，在 init.rc 中定义 service 并设置 class、user、group。oneshot/restart 策略控制进程生命周期，interface 属性关联 VINTF。">
+          <div class="node-label"><span class="dot"></span>Deploy</div>
+          <div class="node-name">Manifest 与 init.rc</div>
+          <div class="node-desc">VINTF manifest、init 服务声明、自动启动</div>
+          <div class="node-detail"><code>manifest.xml</code> · <code>init.rc</code> · oneshot</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>模板文件：</strong><code>android/android_hal_template.cpp</code>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="HAL 服务连接失败" data-mbody="现象：Framework 获取 HAL 返回 null。排查：VINTF manifest 是否声明完整、对应 HAL service 是否已由 init 拉起、SELinux 是否拦截注册或连接（查看 avc denied）。">
+          <div class="node-label"><span class="dot"></span>HAL</div>
+          <div class="node-name">HAL 服务连接失败</div>
+          <div class="node-desc">现象：Framework 获取 HAL 返回 null。排查：VINTF manifest / service 未启动 / SELinux</div>
+          <div class="node-detail"><code>getService</code> · VINTF · <code>init</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Binder 异常" data-mbody="现象：跨进程调用超时或死锁。排查：binder_debug 日志、服务端 Binder 线程池是否耗尽、同步锁顺序与跨进程持锁是否构成死锁。">
+          <div class="node-label"><span class="dot"></span>Binder</div>
+          <div class="node-name">Binder 异常</div>
+          <div class="node-desc">现象：跨进程调用超时或死锁。排查：binder_debug / 线程池大小 / 同步锁</div>
+          <div class="node-detail"><code>binder_debug</code> · 线程池 · 死锁</div>
+        </div>
+        <div class="node wide" data-mtitle="SELinux 拒绝" data-mbody="现象：操作被拒绝，logcat 或 kernel 日志出现 avc denied。排查：audit2allow 辅助生成规则草案、核对 sepolicy 与 file_contexts 标签是否匹配实际路径。">
+          <div class="node-label"><span class="dot"></span>MAC</div>
+          <div class="node-name">SELinux 拒绝</div>
+          <div class="node-desc">现象：操作被拒绝，logcat 出现 avc denied。排查：audit2allow / sepolicy 规则 / file_contexts</div>
+          <div class="node-detail"><code>avc: denied</code> · <code>audit2allow</code></div>
+        </div>
+        <div class="node wide" data-mtitle="SurfaceFlinger 异常" data-mbody="现象：黑屏或画面冻结。排查：dumpsys SurfaceFlinger 查看 Layer 与合成状态、检查 HWC/Composer HAL 报错与 fence 超时、层合成错误与 BufferQueue 卡住。">
+          <div class="node-label"><span class="dot"></span>SF</div>
+          <div class="node-name">SurfaceFlinger 异常</div>
+          <div class="node-desc">现象：黑屏或画面冻结。排查：dumpsys SurfaceFlinger / HWC / 层合成错误</div>
+          <div class="node-detail"><code>dumpsys SurfaceFlinger</code> · HWC</div>
+        </div>
+        <div class="node wide" data-mtitle="系统服务崩溃" data-mbody="现象：SystemServer 或 Zygote 反复重启。排查：tombstone、dropbox、ANR trace 与关键时段 logcat，定位 JNI 崩溃或某服务 systemReady 阶段异常。">
+          <div class="node-label"><span class="dot"></span>Crash</div>
+          <div class="node-name">系统服务崩溃</div>
+          <div class="node-desc">现象：SystemServer/Zygote 重启。排查：tombstone / dropbox / ANR trace / logcat</div>
+          <div class="node-detail"><code>tombstone</code> · <code>dropbox</code> · ANR</div>
+        </div>
+        <div class="node wide" data-mtitle="OTA 升级失败" data-mbody="现象：升级后无法启动或反复进入 recovery。排查：A/B 分区槽位与 boot 控制、dm-verity 校验失败、super 动态分区映射、动态分区合并与回滚保护。">
+          <div class="node-label"><span class="dot"></span>OTA</div>
+          <div class="node-name">OTA 升级失败</div>
+          <div class="node-desc">现象：升级后无法启动。排查：A/B 分区 / dm-verity / super 分区 / 动态分区</div>
+          <div class="node-detail">slot · <code>dm-verity</code> · super</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">关键调试工具</div>
+    <div class="tip-card"><strong>常用命令与产物：</strong>adb logcat（日志过滤）· dumpsys（系统服务状态）· systrace/perfetto（性能追踪）· bugreport · tombstone/ANR · strace</div>
+  </div>
+
+  <!-- Tab 7: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Android 快稳省 · 摘要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · Android 启动与性能" data-mbody="启动加速：init.rc 关键路径识别与非关键服务 late_start 延迟；Zygote class preload 列表精简与 PGO profile 优化 dex2oat；Launcher 首帧异步加载与 view 层级精简。运行时性能：SurfaceFlinger 合成策略（HWC vs GPU）、BufferQueue triple buffering、Binder 线程池大小调优。完整方法论见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快 · 启动与性能</div>
+          <div class="node-desc">init.rc 关键路径 · dex2oat PGO · Launcher 首帧 · HWC 合成</div>
+          <div class="node-detail"><code>bootchart</code> · <code>systrace</code> · class preload · Triple buffering</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · Android 系统稳定性" data-mbody="系统可靠性：Watchdog 监控 SystemServer 关键线程（AMS/WMS/PMS）超时自动重启；Dropbox 收集系统异常事件；ANR trace 定位主线程阻塞；tombstone 分析 native crash call stack。SELinux enforcing 模式防止权限越界，Verified Boot 确保系统分区完整性。详见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳 · 系统稳定性</div>
+          <div class="node-desc">Watchdog · Dropbox · ANR/tombstone · SELinux · Verified Boot</div>
+          <div class="node-detail"><code>dumpsys</code> · <code>bugreport</code> · tombstone 分析 · ANR trace</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · Android 功耗优化" data-mbody="系统级省电：Doze 模式深度休眠限制网络/alarm/wakelock；App Standby Bucket 按使用频率分级管控后台活动；WakeLock 审计与 alarm 合并减少无效唤醒。Framework 层：JobScheduler 批量调度后台任务；PowerManagerService 控制屏幕/CPU 状态；Thermal HAL 协调降频与散热策略。延伸阅读：bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省 · 功耗优化</div>
+          <div class="node-desc">Doze · App Standby · WakeLock 审计 · JobScheduler · Thermal HAL</div>
+          <div class="node-detail"><code>dumpsys battery</code> · <code>Battery Historian</code> · wakeup_sources</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>延伸阅读：</strong>详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>Android 系统知识图谱 · <span>Framework · Boot · Graphics · Binder · Security</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电源管理知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">Knowledge Map</div>
+    <h1>电源管理知识图谱</h1>
+    <p class="subtitle">覆盖 Linux/Android 电源框架、系统休眠、PMIC 与平台 BringUp<br>点击任意节点查看详细说明（Modal）</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">6</span><span class="label">架构层次</span></div>
+    <div class="stat"><span class="num">20</span><span class="label">知识库文档</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">图谱 Tab</span></div>
+    <div class="stat"><span class="num">∞</span><span class="label">调优空间</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">Linux 电源架构</button>
+    <button type="button" class="tab-btn" role="tab">Suspend/Resume</button>
+    <button type="button" class="tab-btn" role="tab">高通电源框架</button>
+    <button type="button" class="tab-btn" role="tab">BringUp 流程</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: Linux 电源架构 6 层垂直 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">Linux 电源架构（六层）</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="Layer 1: App / Userspace" data-mbody="用户态通过 sysfs（如 /sys/power/state）、DBus、Android PowerManager 发起休眠或策略调整；应用与守护进程通过 ioctl、写节点与内核交互。功耗策略常结合屏幕状态、充电与温控策略下发。">
+          <div class="node-label"><span class="dot"></span>Layer 1</div>
+          <div class="node-name">App / Userspace</div>
+          <div class="node-desc">应用、Shell、系统服务发起电源策略</div>
+          <div class="node-detail"><code>/sys/power/state</code> · PowerManager · logind · 温控策略</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Layer 2: PM Core" data-mbody="内核电源核心：suspend 有序队列、唤醒源（wakeup_sources）、autosleep、hibernation 镜像与恢复路径。负责协调全系统进入浅睡/深睡，并与工作队列、定时器冻结协同。">
+          <div class="node-label"><span class="dot"></span>Layer 2</div>
+          <div class="node-name">PM Core</div>
+          <div class="node-desc">休眠编排、唤醒源、autosleep</div>
+          <div class="node-detail"><code>device_suspend</code> · <code>wakeup_sources</code> · freeze 流程</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Layer 3: Runtime PM" data-mbody="运行时电源管理：基于引用计数的 idle/suspend，设备在无人使用时自动关断时钟与供电。驱动通过 pm_runtime_get/put、autosuspend_delay 与 usage_count 与子系统协作，减少空闲漏电。">
+          <div class="node-label"><span class="dot"></span>Layer 3</div>
+          <div class="node-name">Runtime PM</div>
+          <div class="node-desc">按需上电、autosuspend、引用计数</div>
+          <div class="node-detail"><code>pm_runtime_get_sync</code> · <code>pm_runtime_put_sync</code> · autosuspend</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Layer 4: CPUFreq / CPUIdle" data-mbody="CPU 动态电压频率调节（governor：ondemand、schedutil）与 C-State 选择。在负载低时降频降压或进入更深 idle，与调度器、EAS 能量模型联动，是系统动态功耗的主要杠杆。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">CPUFreq / CPUIdle</div>
+          <div class="node-desc">DVFS、C-State、调度协同</div>
+          <div class="node-detail"><code>cpufreq</code> · <code>cpuidle</code> · schedutil · EAS</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Layer 5: Regulator / Clock" data-mbody="通用 Regulator 子系统管理 LDO/SMPS 使能与电压；Common Clock Framework 管理 PLL/MUX/GATE。驱动通过 devm_regulator_get、clk_prepare_enable 抽象硬件，DTS 描述 supply 与 clock 依赖。">
+          <div class="node-label"><span class="dot"></span>Layer 5</div>
+          <div class="node-name">Regulator / Clock</div>
+          <div class="node-desc">供电轨、时钟树抽象</div>
+          <div class="node-detail"><code>regulator_enable</code> · <code>clk_set_rate</code> · OF 绑定</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Layer 6: Hardware PMIC / PLL" data-mbody="片外 PMIC（多路 Buck/LDO）、RTC、唤醒引脚；片上 PLL、根时钟与电源域门控。平台固件（ATF/SCP）可能参与最后级掉电与保持内存刷新，是物理功耗的终点。">
+          <div class="node-label"><span class="dot"></span>Layer 6</div>
+          <div class="node-name">Hardware PMIC / PLL</div>
+          <div class="node-desc">PMIC、PLL、电源域、固件协同</div>
+          <div class="node-detail">Buck/LDO · PDC · Retention · Wakeup GPIO</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>自上而下：</strong>策略在用户态形成 → PM Core 编排休眠 → Runtime PM 管空闲漏电 → CPU 子系统管算力功耗 → Regulator/Clock 抽象硬件 → PMIC/PLL 落地。<br>
+      <strong>调试要点：</strong>分层确认 <code>suspend_stats</code>、<code>runtime_status</code>、<code>cpufreq</code> 统计与 <code>regulator_summary</code>。
+    </div>
+  </div>
+
+  <!-- Tab 2: Suspend/Resume 水平 6 节点 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Suspend / Resume 流程</div>
+    <div class="content-card">
+      <p class="flow-label">从 echo mem 到唤醒恢复的典型路径</p>
+      <div class="flow-row">
+        <div class="node compact" style="max-width:140px" data-mtitle="echo mem / freeze" data-mbody="用户或框架向 /sys/power/state 写入 mem 或触发 suspend-to-idle。内核校验无阻塞条件后进入全局休眠路径，可先冻结用户态进程（可选 hibernation 镜像）。">
+          <div class="node-label"><span class="dot"></span>Trigger</div>
+          <div class="node-name">echo mem</div>
+          <div class="node-desc">写入休眠状态</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="PM Notifier" data-mbody="PM 通知链：注册 suspend_notifier 的模块在 PRE_SUSPEND/POST_SUSPEND 等阶段回调，用于文件系统 sync、网络栈准备等，保证数据一致性与外设安全。">
+          <div class="node-label"><span class="dot"></span>Notify</div>
+          <div class="node-name">PM Notifier</div>
+          <div class="node-desc">通知链预处理</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="Device Suspend" data-mbody="按 suspend 顺序调用各设备驱动的 suspend_noirq/suspend_late，关闭 DMA、保存上下文、拉低不必要的 Regulator。失败则回滚已 suspend 设备。">
+          <div class="node-label"><span class="dot"></span>Drivers</div>
+          <div class="node-name">Device Suspend</div>
+          <div class="node-desc">驱动挂起链路</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="CPU Offline" data-mbody="多核场景下非启动 CPU 依次 offline，仅保留必要核心或进入平台特定低功耗模式；与 CPU hotplug、irq 迁移配合，避免休眠中残留活动核。">
+          <div class="node-label"><span class="dot"></span>CPU</div>
+          <div class="node-name">CPU Offline</div>
+          <div class="node-desc">次要核下线</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="Platform Suspend" data-mbody="SoC 平台层进入 S2RAM/Suspend-to-idle：配置电源域、DDR self-refresh、关闭未用总线时钟，CPU 执行 WFI 直至唤醒事件。具体由 PSCI/平台 machine_ops 实现。">
+          <div class="node-label"><span class="dot"></span>SoC</div>
+          <div class="node-name">Platform Suspend</div>
+          <div class="node-desc">片级深睡</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="Wakeup / Resume" data-mbody="RTC、GPIO、USB、Modem 等唤醒源触发后 CPU 恢复执行，逆序 resume 设备、恢复时钟与 Regulator，PM Notifier POST_RESUME，最终用户态继续运行。">
+          <div class="node-label"><span class="dot"></span>Wake</div>
+          <div class="node-name">Wakeup / Resume</div>
+          <div class="node-desc">唤醒与恢复</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>实践：</strong>用 <code>echo freeze &gt; /sys/power/pm_test</code> 分级测试；检查 <code>dmesg</code> 中 “suspend entry” 卡点驱动；确认 <code>/sys/kernel/debug/wakeup_sources</code> 无异常持锁。</div>
+  </div>
+
+  <!-- Tab 3: 高通 4 节点 grid -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">高通电源框架（平台视角）</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="RPM / RPMh" data-mbody="Resource Power Manager：旧代 RPM 与新一代 RPMh 在 Always-On 子系统侧仲裁时钟、电压、Bus 投票。APSS 通过 SMC/TZ 或共享内存提交投票，影响 CX/MX 等 rail 与 bus 频率，是 SoC 级电源策略的执行端。">
+          <div class="node-label"><span class="dot"></span>Resource</div>
+          <div class="node-name">RPM / RPMh</div>
+          <div class="node-desc">资源投票与仲裁</div>
+          <div class="node-detail">CX / MX · Bus vote · Sleep set</div>
+        </div>
+        <div class="node compact" data-mtitle="DCVS / DCVSH" data-mbody="Dynamic Clock and Voltage Scaling：软件 DCVS 与硬件 DCVSH 根据负载与 QoS 请求调节子系统频率。与 cpufreq 类似但覆盖 GPU、DDR、NoC 等，需与 devfreq、qcom 驱动节点配合。">
+          <div class="node-label"><span class="dot"></span>Scaling</div>
+          <div class="node-name">DCVS / DCVSH</div>
+          <div class="node-desc">动态时钟电压调节</div>
+          <div class="node-detail">GPU · DDR · devfreq</div>
+        </div>
+        <div class="node compact" data-mtitle="LPM / CX Collapse" data-mbody="Low Power Modes：处理器簇与互联进入 collapse；CX 域可整体关断以漏电换延迟。依赖 idle 状态机、投票清零与唤醒路径验证，BringUp 常需逐项打开 LPM 级别做稳定性测试。">
+          <div class="node-label"><span class="dot"></span>LPM</div>
+          <div class="node-name">LPM / CX Collapse</div>
+          <div class="node-desc">低功耗模式与域折叠</div>
+          <div class="node-detail">Cluster idle · PSCI · latencies</div>
+        </div>
+        <div class="node compact" data-mtitle="Thermal Zone" data-mbody="Thermal 框架绑定传感器与冷却设备：CPU/GPU 限频、skin 降亮度、PMIC 节流。高通平台常有多 zone 与 step-wise/WMI 策略，与内核 thermal governor 及用户态 policy 叠加。">
+          <div class="node-label"><span class="dot"></span>Thermal</div>
+          <div class="node-name">Thermal Zone</div>
+          <div class="node-desc">温控与限频联动</div>
+          <div class="node-detail">tz0/tz1 · cooling maps</div>
+        </div>
+      </div>
+    </div>
+    <div class="relate">与通用 Linux 的 <strong>cpufreq/devfreq/thermal</strong> 接口对齐，厂商 HAL 与内核节点共同完成整机功耗与性能平衡。</div>
+  </div>
+
+  <!-- Tab 4: BringUp 6 步垂直 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">电源 BringUp 流程（六步）</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 1: 电源域分析" data-mbody="研读 TRM 与 PMIC 数据手册，列出各子系统供电轨、上电顺序、保持域与掉电域。绘制电源树与依赖关系，明确哪些域可 runtime 关断、哪些影响 DDR/CPU 存活。">
+          <div class="node-label"><span class="dot"></span>Step 1</div>
+          <div class="node-name">电源域分析</div>
+          <div class="node-desc">PMIC 轨、顺序、保持/掉电</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 2: DTS / Regulator" data-mbody="在设备树中声明 regulators、固定电压与 phandle 绑定；驱动使用 devm_regulator_get 与 set_voltage。验证 boot 与 suspend 路径上无欠压、无反向漏电。">
+          <div class="node-label"><span class="dot"></span>Step 2</div>
+          <div class="node-name">DTS / Regulator</div>
+          <div class="node-desc">供电描述与绑定</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 3: Clock Tree" data-mbody="梳理 PLL、MUX、GATE；在 DTS 写 clocks = &... 与 clock-names；probe 中 clk_prepare_enable。配合 CCF 调试确认无 orphan clock、无休眠后未恢复的 gate。">
+          <div class="node-label"><span class="dot"></span>Step 3</div>
+          <div class="node-name">Clock Tree</div>
+          <div class="node-desc">时钟依赖与使能</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 4: Runtime PM" data-mbody="为外设驱动加 pm_runtime_enable、回调里开关 Reg/Clock；设置合理 autosuspend_delay_ms。用 sysfs runtime_status 与 trace 事件确认 idle 时可真正 idle。">
+          <div class="node-label"><span class="dot"></span>Step 4</div>
+          <div class="node-name">Runtime PM</div>
+          <div class="node-desc">按需上电与 autosuspend</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 5: Suspend / Resume" data-mbody="实现 SYSTEM_SLEEP_PM_OPS，处理 noirq 阶段与外设唤醒；配置 wakeup-source；压测 mem/freeze 与 RTC/GPIO 唤醒。排查 dmesg 中的 suspend abort 原因。">
+          <div class="node-label"><span class="dot"></span>Step 5</div>
+          <div class="node-name">Suspend / Resume</div>
+          <div class="node-desc">系统休眠与唤醒验证</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 6: 功耗优化" data-mbody="使用功率计、PMIC 遥测、trace 与 ftrace 分析热点；优化不必要的中断唤醒、降低 DDR 频率策略、收紧 Thermal 与 DCVS 参数。形成版本基线与回归测试项。">
+          <div class="node-label"><span class="dot"></span>Step 6</div>
+          <div class="node-name">功耗优化</div>
+          <div class="node-desc">测量、分析、策略迭代</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>原则：</strong>先保证功能与唤醒正确，再逐级打开 aggressive LPM；每一步有可观测指标（电流、唤醒次数、resume 时延）。</div>
+  </div>
+
+  <!-- Tab 5: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · 电源管理驱动骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="Runtime PM 框架" data-mbody="Runtime PM 允许设备在空闲时自动进入低功耗状态。驱动在 probe 中调用 pm_runtime_enable，使用时 pm_runtime_get_sync 唤醒，完成后 pm_runtime_put_autosuspend 延迟挂起。回调 runtime_suspend/resume 中执行实际的时钟/电源开关。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">Runtime PM 框架</div>
+          <div class="node-desc">pm_runtime_enable / get_sync / put，autosuspend delay</div>
+          <div class="node-detail"><code>pm_runtime_put_autosuspend</code> · <code>runtime_suspend</code> / <code>resume</code></div>
+        </div>
+        <div class="node compact" data-mtitle="Regulator/Clock 管理" data-mbody="驱动通过 devm_regulator_get 获取电源轨句柄，regulator_enable/set_voltage 控制供电。clk_bulk_get_all 批量获取时钟，clk_set_rate 设置频率。DTS 中定义 regulators 和 clocks 属性与硬件对应。">
+          <div class="node-label"><span class="dot"></span>Supply</div>
+          <div class="node-name">Regulator/Clock 管理</div>
+          <div class="node-desc">devm_regulator_get、clk_bulk_get，电压/频率设置</div>
+          <div class="node-detail"><code>regulator_enable</code> · <code>clk_set_rate</code> · OF</div>
+        </div>
+        <div class="node compact" data-mtitle="System Suspend/Resume" data-mbody="System PM 通过 dev_pm_ops 的 suspend/resume 回调在整机休眠/唤醒时保存/恢复硬件状态。noirq 阶段在中断关闭后执行，适合保存关键寄存器。freeze/thaw 用于 hibernation。需注意与 runtime PM 的交互。">
+          <div class="node-label"><span class="dot"></span>System</div>
+          <div class="node-name">System Suspend/Resume</div>
+          <div class="node-desc">dev_pm_ops，suspend_late/resume_early，noirq 阶段</div>
+          <div class="node-detail"><code>dev_pm_ops</code> · noirq · freeze/thaw</div>
+        </div>
+        <div class="node compact" data-mtitle="Thermal 管理" data-mbody="Thermal 框架通过 thermal_zone_device 监控温度，当超过 trip point 时激活 cooling_device（如 CPU 降频、GPU 限制、风扇）。驱动实现 get_temp 回调读取温度传感器，set_cur_state 执行降温动作。">
+          <div class="node-label"><span class="dot"></span>Thermal</div>
+          <div class="node-name">Thermal 管理</div>
+          <div class="node-desc">thermal_zone_device、cooling device、trip point</div>
+          <div class="node-detail"><code>get_temp</code> · <code>set_cur_state</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>模板文件：</strong><code>power/05-BringUp与调试/04-power_driver_template.c</code>
+    </div>
+
+    <div class="section-title">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="无法休眠" data-mbody="现象：echo mem &gt; /sys/power/state 失败。排查：检查 wakeup source 是否阻止休眠、各设备 suspend 回调是否返回错误、dmesg 中的 suspend abort 原因。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">无法休眠</div>
+          <div class="node-desc">现象：echo mem &gt; /sys/power/state 失败</div>
+          <div class="node-detail">排查：wakeup source / 设备 suspend 回调 / abort 原因</div>
+        </div>
+        <div class="node compact" data-mtitle="唤醒后设备异常" data-mbody="现象：resume 后外设不工作。排查：寄存器是否在 suspend 中保存并在 resume 恢复、时钟是否重新使能、是否需要 regcache_sync、IRQ 是否需重注册。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">唤醒后设备异常</div>
+          <div class="node-desc">现象：resume 后外设不工作</div>
+          <div class="node-detail">排查：寄存器恢复 / 时钟重使能 / regcache_sync / IRQ 重注册</div>
+        </div>
+        <div class="node compact" data-mtitle="功耗偏高" data-mbody="现象：待机电流超标。排查：wakeup source 泄漏、runtime PM 是否启用、时钟门控是否关闭、片上与片外 leakage。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">功耗偏高</div>
+          <div class="node-desc">现象：待机电流超标</div>
+          <div class="node-detail">排查：wakeup source 泄漏 / runtime PM / 时钟未关闭 / leakage</div>
+        </div>
+        <div class="node compact" data-mtitle="Thermal 频繁降频" data-mbody="现象：CPU/GPU 频率跳变。排查：散热结构、trip point 设置、cooling 策略、环境温度与传感器标定。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">Thermal 频繁降频</div>
+          <div class="node-desc">现象：CPU/GPU 频率跳变</div>
+          <div class="node-detail">排查：散热结构 / trip point / cooling 策略 / 环境温度</div>
+        </div>
+        <div class="node compact" data-mtitle="Regulator 启动失败" data-mbody="现象：设备 probe 失败，日志 regulator xxx not found。排查：DTS 供电节点与 phandle、PMIC 配置、电压范围是否匹配硬件。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">Regulator 启动失败</div>
+          <div class="node-desc">现象：probe 失败，日志 regulator xxx not found</div>
+          <div class="node-detail">排查：DTS 供电节点 / PMIC 配置 / 电压范围</div>
+        </div>
+        <div class="node compact" data-mtitle="Clock 异常" data-mbody="现象：功能异常或性能差。排查：clk_get 返回值、parent clock 选择、PLL 是否锁定、DTS clock-names 与驱动是否一致。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">Clock 异常</div>
+          <div class="node-desc">现象：功能异常或性能差</div>
+          <div class="node-detail">排查：clk_get / parent clock / PLL 锁定 / DTS clock-names</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">关键调试工具</div>
+    <div class="tip-card"><strong>工具箱：</strong><code>powertop</code>（功耗分析）· <code>turbostat</code>（CPU P-state）· <code>/sys/power/</code>（suspend 调试）· <code>/sys/class/thermal/</code> · <code>/sys/kernel/debug/clk</code> · <code>/sys/kernel/debug/regulator</code> · <code>wakeup_sources</code></div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">电源 快稳省 · 摘要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · 电源与唤醒响应" data-mbody="缩短 Resume 路径：优化 suspend_noirq / resume_noirq 与各驱动恢复顺序；Runtime PM 的 autosuspend 延迟与 get/put 粒度调优，减少乒乓；Clock gate 快速开关与不必要的持锁时间缩短，加快 idle↔active 切换。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快</div>
+          <div class="node-desc">Resume 速度优化、Runtime PM 延迟调优</div>
+          <div class="node-detail">resume_noirq · Clock gate 快速切换</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · 休眠与供电安全" data-mbody="Suspend/Resume 全路径压测追求高成功率；Regulator 过压欠压与使能顺序保护；Thermal 过温时安全限频或停机策略，避免硬损伤。唤醒源与设备回调错误需可观测、可回滚。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳</div>
+          <div class="node-desc">Suspend/Resume 可靠性、Regulator 异常保护</div>
+          <div class="node-detail">100% 成功率目标 · Thermal 过温安全停机</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · 深度待机与策略" data-mbody="Deep sleep 底电流优化至 μA 级：精简常驻唤醒源、外设按需供电与 LDO 关断；场景化功耗策略（亮屏/待机/通话）联动 CPU/DDR/外设投票。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省</div>
+          <div class="node-desc">Deep sleep 电流优化、Wakeup source 最小化</div>
+          <div class="node-detail">外设按需供电 · 场景化功耗策略</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>延伸阅读：</strong>详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>电源管理知识图谱 · <span>Runtime PM · Suspend · Regulator · Clock · Thermal</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

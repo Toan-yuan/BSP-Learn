@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qualcomm 平台知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">KNOWLEDGE MAP</div>
+    <h1>Qualcomm 平台知识图谱</h1>
+    <p class="subtitle">涵盖 Snapdragon SoC 架构、启动流程、多媒体 Pipeline、IPC 通信与产品矩阵<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">10</span><span class="label">SoC 子系统</span></div>
+    <div class="stat"><span class="num">5</span><span class="label">启动阶段</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">多媒体引擎</span></div>
+    <div class="stat"><span class="num">4</span><span class="label">IPC 机制</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">SoC 架构</button>
+    <button type="button" class="tab-btn" role="tab">启动流程</button>
+    <button type="button" class="tab-btn" role="tab">多媒体 Pipeline</button>
+    <button type="button" class="tab-btn" role="tab">IPC 通信</button>
+    <button type="button" class="tab-btn" role="tab">产品矩阵</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: SoC 架构 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">Snapdragon SoC 子系统总览</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="Kryo CPU" data-mbody="Kryo 为 Qualcomm 自研或基于 ARM 架构定制的应用处理器核心，负责 Android/Linux 用户态与内核态主要算力。支持 big.LITTLE 或全大核集群、DVFS 与缓存层级，与内存子系统、总线互联紧密耦合，是调度、虚拟化与安全策略的执行中心。">
+          <div class="node-label"><span class="dot"></span>AP</div>
+          <div class="node-name">Kryo CPU</div>
+          <div class="node-desc">应用处理器核心集群，承担 Android/Linux 主线程与内核调度算力，支持大小核或全大核、DVFS 与多级缓存，经总线访问 DDR 并与安全世界通过 SMC 交互。</div>
+          <div class="node-detail">关键：<code>CPUSS</code> · <code>CCI/NoC</code> · <code>EL0/EL1</code> · GIC 中断</div>
+        </div>
+        <div class="node wide" data-mtitle="Adreno GPU" data-mbody="Adreno 负责图形渲染、OpenGL ES/Vulkan 与部分通用计算（OpenCL）。与显示子系统通过 gralloc/ION 共享缓冲，支持 tile-based 渲染与可变刷新率协同，游戏与 UI 合成重度依赖其吞吐与带宽管理。">
+          <div class="node-label"><span class="dot"></span>Graphics</div>
+          <div class="node-name">Adreno GPU</div>
+          <div class="node-desc">专用图形与计算处理器，执行渲染管线、纹理与着色器负载，配合 gralloc/ION 与 SurfaceFlinger 完成帧缓冲投递，并支撑 OpenCL/GPU 计算类工作负载。</div>
+          <div class="node-detail">关键：<code>Kgsl</code> · <code>Vulkan</code> · <code>UBWC</code> · 带宽压缩</div>
+        </div>
+        <div class="node wide" data-mtitle="Hexagon DSP" data-mbody="Hexagon 为 VLIW/向量 DSP 架构，运行 QDSP6 固件，承载传感器融合、语音前处理、计算机视觉 offload 等低功耗高吞吐任务。与 AP 通过 GLINK/SMEM 及 FastRPC 协作，是 CDSP/ADSLP 等子系统的计算底座。">
+          <div class="node-label"><span class="dot"></span>Vector DSP</div>
+          <div class="node-name">Hexagon DSP</div>
+          <div class="node-desc">向量 DSP 执行音频后处理、CV、传感器算法等 offload，固件跑在 QDSP6 上，经 FastRPC 与 AP 侧用户态链接，强调每瓦算力与实时性。</div>
+          <div class="node-detail">关键：<code>CDSP</code> · <code>FastRPC</code> · <code>QDSP6</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Spectra ISP" data-mbody="Spectra 集成 CSIPHY/CSID、IFE/BPS/IPE 等模块，完成从 Sensor RAW 到 YUV 的全链路处理。软件栈以 CamX/CHI 组织 Pipeline，支持多摄同步、HDR、降噪与三方算法插件，是手机影像差异化的核心硬件。">
+          <div class="node-label"><span class="dot"></span>Imaging</div>
+          <div class="node-name">Spectra ISP</div>
+          <div class="node-desc">相机子系统硬件，含接收、统计、缩放与后处理模块，配合 CamX/CHI 配置多路流与 3A，输出满足编码与显示的 YUV/RAW 缓冲。</div>
+          <div class="node-detail">关键：<code>IFE</code> · <code>BPS</code> · <code>IPE</code> · <code>CamX</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Modem (基带)" data-mbody="蜂窝基带子系统（常称 Modem/MPSS）处理 2G~5G 协议栈与射频控制，与 AP 通过专用总线、共享内存与 QMI 服务交互。负责语音回落、数据拨号、SIM 与功率管理，启动链路与 AP 侧独立但需版本匹配。">
+          <div class="node-label"><span class="dot"></span>Connectivity</div>
+          <div class="node-name">Modem</div>
+          <div class="node-desc">基带与射频协同子系统，运行 MPSS 固件，经 QMI 暴露数据与语音能力，与 AP 分区独立升级，影响通话、上网与定位辅助能力。</div>
+          <div class="node-detail">关键：<code>MPSS</code> · <code>QMI</code> · <code>IPA</code> · Sub6/mmWave</div>
+        </div>
+        <div class="node wide" data-mtitle="NPU" data-mbody="NPU（各代命名如 HTA/HTP 等）为专用神经网络加速器，与 Hexagon 协同或分立，执行量化推理、算子融合与内存优化。驱动与 HAL 将 Android NNAPI/厂商 SDK 映射到固件，用于影像、语音与端侧大模型加速。">
+          <div class="node-label"><span class="dot"></span>AI</div>
+          <div class="node-name">NPU</div>
+          <div class="node-desc">神经网络加速单元，承接 INT8/FP16 推理与算子调度，与 DSP/GPU 分工，服务 NNAPI、相机场景与语音唤醒等低延迟 AI 任务。</div>
+          <div class="node-detail">关键：<code>HTP</code> · <code>NNAPI</code> · <code>QNN</code></div>
+        </div>
+        <div class="node wide" data-mtitle="LPASS（音频）" data-mbody="低功耗音频子系统（LPASS）集成 SLPI/ADSP 等，运行音频路由、编解码前处理与语音通话算法。通过 MI2S/SLIMbus 连接外置 Codec（如 WCD），在待机音乐与通话场景下降低 AP 唤醒，是音频功耗优化的关键。">
+          <div class="node-label"><span class="dot"></span>Audio SS</div>
+          <div class="node-name">LPASS（音频）</div>
+          <div class="node-desc">低功耗音频域，承载 ADSP 固件与 PCM 路由，对接 Codec 与数字麦，实现 VoLTE 语音链路与低功耗播放，减少主 CPU 驻留。</div>
+          <div class="node-detail">关键：<code>ADSP</code> · <code>SLPI</code> · <code>MI2S</code> · <code>AGM</code></div>
+        </div>
+        <div class="node wide" data-mtitle="DPU（显示）" data-mbody="显示处理单元负责图层合成、色彩空间、缩放与输出时序生成，经 DSI/eDP/DP 等接口驱动面板。与 SurfaceFlinger、HWC 协同完成多缓冲呈现，支持 HDR、DSC 与可变刷新率，是视觉链路最后一级 SoC 硬件。">
+          <div class="node-label"><span class="dot"></span>Display</div>
+          <div class="node-name">DPU（显示）</div>
+          <div class="node-desc">显示管线末端硬件，完成 overlay 混合、Gamma/DSC 与扫描输出，配合 HWC 将 Surface 提交为物理像素，支持高刷与多屏扩展。</div>
+          <div class="node-detail">关键：<code>MDSS</code> · <code>DSI</code> · <code>HWC</code> · <code>DRM/KMS</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Venus（视频）" data-mbody="Venus 为硬件视频编解码引擎，承接 H.264/H.265/AV1 等格式的编码与解码，与 MediaCodec 和 OMX/Codec2 对接。通过 DMA-BUF 与 ION 与 Camera、GPU、显示共享零拷贝缓冲，降低多媒体端到端延迟与拷贝开销。">
+          <div class="node-label"><span class="dot"></span>Video</div>
+          <div class="node-name">Venus（视频）</div>
+          <div class="node-desc">VPU 执行硬件编解码会话，由 MediaCodec 调度码率与 Profile，输入输出经 <code>dma-buf</code> 与相机/显示互联，支撑录像与流媒体。</div>
+          <div class="node-detail">关键：<code>venus</code> · <code>Codec2</code> · <code>DMA-BUF</code></div>
+        </div>
+        <div class="node wide" data-mtitle="TrustZone（安全）" data-mbody="ARM TrustZone 将世界划分为 Normal World 与 Secure World，配合 QSEE/TEE 与硬件密钥模块实现安全启动、指纹与 DRM。PBL/XBL 链校验镜像哈希与签名，密钥材料不出安全存储，是支付与企业策略的信任根延伸。">
+          <div class="node-label"><span class="dot"></span>Security</div>
+          <div class="node-name">TrustZone（安全）</div>
+          <div class="node-desc">安全世界与 TEE 运行环境，配合 QSEE 与 RPMB 提供密钥与生物特征保护，启动链逐级度量与验签，支撑 Widevine 与 FIDO 等场景。</div>
+          <div class="node-detail">关键：<code>QSEE</code> · <code>TEE</code> · <code>Secure Boot</code> · <code>QFPROM</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>互联要点：</strong>各子系统经 NoC/AXI 与 DDR 控制器相连；跨域控制面常用 <code>QMI</code> + <code>GLINK</code>；数据面大量依赖 <code>ION</code>/<code>dma-buf</code> 共享缓冲。
+    </div>
+  </div>
+
+  <!-- Tab 2: 启动流程 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Qualcomm 设备启动链（5 阶段）</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="PBL（Primary Boot Loader）" data-mbody="PBL 固化在 ROM/OTP 不可变区域，是上电后第一条指令。负责极小时序内初始化时钟与引导介质访问入口，校验并加载下一级 XBL（或 SBL）到 IMEM/OCIMEM，并建立信任根。常见对应分区概念为启动设备上的初始装载镜像；调试侧可通过 EDL（9008）与 firehose 绕过正常链进行救砖。关键工具：QPST、QFIL、fh_loader。">
+          <div class="node-label"><span class="dot"></span>Stage 1</div>
+          <div class="node-name">PBL</div>
+          <div class="node-desc">片上 ROM 首级引导：上电复位后执行最小硬件初始化，从 eMMC/UFS 或 SPI 读取并验签下一级引导至片上 SRAM，建立安全启动第一环；异常时进入下载模式。</div>
+          <div class="node-detail">分区/镜像：<code>xbl.elf</code> 入口前级 · 工具：<code>EDL</code> · <code>firehose</code> · QFIL</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="XBL / SBL" data-mbody="XBL（eXtensible Boot Loader）在 MSM 新平台取代部分 SBL 职责：初始化 DDR、存储驱动（UFS/eMMC）、PMIC 与关键外设，加载并启动 ABL、TZ 与 HYP 等镜像。分区上常对应 xbl_a/xbl_b 与 A/B 槽位。开发中常用 fastboot boot 临时内核，或修改 rawprogram.xml 刷写 xbl 分区；需严格匹配设备代际与签名。">
+          <div class="node-label"><span class="dot"></span>Stage 2</div>
+          <div class="node-name">XBL / SBL</div>
+          <div class="node-desc">扩展引导：训练内存、枚举存储与电源轨，装载 TrustZone、Hypervisor 与 ABL 所需 ELF；支持 A/B 分区与反回滚版本号，链式验签失败则停转或进 recovery。</div>
+          <div class="node-detail">分区：<code>xbl</code> · <code>tz</code> · <code>hyp</code> · 工具：<code>fastboot</code> · <code>ptool</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="ABL（aboot / UEFI）" data-mbody="ABL 即 Application Boot Loader，现代平台多为 UEFI 环境（LittleKernel 衍生或 EDK2 风格），提供 fastboot 协议、启动项与内核加载（boot.img/vendor_boot）。对应 boot 分区或 super 动态分区内的逻辑分区。可配置 AVB（Android Verified Boot）与解锁状态；开发常用 fastboot flash boot、fastboot oem 命令与 mkbootimg 打包。">
+          <div class="node-label"><span class="dot"></span>Stage 3</div>
+          <div class="node-name">ABL（aboot / UEFI）</div>
+          <div class="node-desc">应用引导层：实现 Fastboot/Recovery 菜单，按 dtbo 与 cmdline 装载 Linux Image 与 ramdisk，校验 vbmeta 与 dtb 一致性，再跳转 EL2/EL1 入口。</div>
+          <div class="node-detail">分区：<code>boot</code> · <code>vendor_boot</code> · <code>vbmeta</code> · 工具：<code>mkbootimg</code> · <code>avbtool</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Linux Kernel" data-mbody="内核解压后初始化设备树（DTB）、驱动子系统与 initramfs，挂载早期用户态。Qualcomm 平台大量使用 MSM 时钟、GCC、Regulator、UFS 与 IPA 等驱动；cmdline 指定 root= 与 androidboot.* 参数。调试依赖 dmesg、printk 与 ramoops；版本需与 BSP 分支、DT 与 modem 固件匹配。">
+          <div class="node-label"><span class="dot"></span>Stage 4</div>
+          <div class="node-name">Kernel</div>
+          <div class="node-desc">Linux 内核启动：解析设备树加载驱动，挂载 system/vendor 根文件系统或组合 initramfs+dm-verity，启动 kthread 与调度器，为 init 准备 PID1 环境。</div>
+          <div class="node-detail">分区：<code>dtbo</code> · <code>system</code> · <code>vendor</code> · 工具：<code>adb shell dmesg</code> · <code>lkdtm</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Android Init" data-mbody="init 进程解析 init.rc、init.<device>.rc 与 vendor init，触发 late-fs、zygote-start 等 action，启动 servicemanager、hidl/vintf 与 Zygote。第二阶段读取 SELinux 策略、挂载 APEX 与动态分区。开发分析 init 日志、getprop、logcat *:S 与 treble 兼容性；产品侧关注 first boot 时序与 OTA 回滚槽位。">
+          <div class="node-label"><span class="dot"></span>Stage 5</div>
+          <div class="node-name">Android Init</div>
+          <div class="node-desc">用户态根进程：按 rc 脚本启动核心守护进程、加载 vendor HAL、拉起 Zygote 与 SystemServer，完成网络、存储与权限守护初始化，最终进入 System UI。</div>
+          <div class="node-detail">脚本：<code>init.rc</code> · <code>vendor_init.rc</code> · 工具：<code>logcat</code> · <code>getprop</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>提示：</strong>A/B 槽位与 AVB 状态会改变刷写与 OTA 行为；救砖优先确认 <code>xbl</code>/<code>abl</code> 与 <code>modem</code> 版本配套，避免交叉刷入不同 BSP。</div>
+  </div>
+
+  <!-- Tab 3: 多媒体 Pipeline -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">数据面通路（相机 / 显示 / 视频 / 音频）</div>
+
+    <div class="content-card">
+      <div class="flow-label">相机：Sensor → CSIPHY → CSID → VFE/IFE → BPS → IPE → Output（CamX/CHI 架构）</div>
+      <div class="flow-row">
+        <div class="node compact" style="max-width:140px" data-mtitle="Sensor" data-mbody="CMOS 传感器输出 Bayer RAW，经 MIPI CSI-2 进入 SoC。I2C/I3C 配置曝光、增益与模式表。">
+          <div class="node-label"><span class="dot"></span>Cam</div>
+          <div class="node-name">Sensor</div>
+          <div class="node-desc">RAW 输出源</div>
+          <div class="node-detail"><code>CCI</code> · <code>CSI-2</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="CSIPHY" data-mbody="物理层接收器，配置 Lane 数、速率与终端匹配，与 Sensor 链路电气特性对齐。">
+          <div class="node-label"><span class="dot"></span>PHY</div>
+          <div class="node-name">CSIPHY</div>
+          <div class="node-desc">差分接收</div>
+          <div class="node-detail"><code>settle</code> · Lane map</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="CSID" data-mbody="CSI 解码与打包解析，处理 VC/DT，将串行流解包为内部像素格式供 IFE 消费。">
+          <div class="node-label"><span class="dot"></span>RX</div>
+          <div class="node-name">CSID</div>
+          <div class="node-desc">包解析</div>
+          <div class="node-detail"><code>VC</code> · <code>DT</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="VFE / IFE" data-mbody="前端处理：黑电平、坏点、统计与缩放前级，输出至 BPS/IPE 或直出部分管道。">
+          <div class="node-label"><span class="dot"></span>FE</div>
+          <div class="node-name">VFE/IFE</div>
+          <div class="node-desc">前端 ISP</div>
+          <div class="node-detail"><code>3A stats</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="BPS" data-mbody="Bayer 处理子系统：去马赛克、降噪、HDR 融合等 RAW 域重计算。">
+          <div class="node-label"><span class="dot"></span>RAW</div>
+          <div class="node-name">BPS</div>
+          <div class="node-desc">Bayer 处理</div>
+          <div class="node-detail"><code>HDR</code> · NR</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="IPE" data-mbody="图像处理引擎：色彩、锐化、缩放与旋转，输出 YUV 供显示与编码。">
+          <div class="node-label"><span class="dot"></span>YUV</div>
+          <div class="node-name">IPE</div>
+          <div class="node-desc">后处理</div>
+          <div class="node-detail"><code>ICA</code> · <code>ANR</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:160px" data-mtitle="Output / CamX-CHI" data-mbody="CamX 管理 Node 图与 Session，CHI 提供 OEM 覆盖接口；缓冲经 ChiBufferManager 与 Gralloc 投递至 HAL 与编码器。">
+          <div class="node-label"><span class="dot"></span>SW</div>
+          <div class="node-name">Output</div>
+          <div class="node-desc">CamX / CHI</div>
+          <div class="node-detail"><code>ChiNode</code> · <code>Buffer</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-card">
+      <div class="flow-label">显示：SurfaceFlinger → HWC → DPU → DSI → Panel</div>
+      <div class="flow-row">
+        <div class="node compact" style="max-width:150px" data-mtitle="SurfaceFlinger" data-mbody="Android 合成服务：收集 Layer、决定合成策略，通过 Binder 与 HWC 通信。">
+          <div class="node-label"><span class="dot"></span>SF</div>
+          <div class="node-name">SurfaceFlinger</div>
+          <div class="node-desc">系统合成</div>
+          <div class="node-detail"><code>HWC2</code> · VSYNC</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="HWC" data-mbody="硬件合成抽象：将 Overlay 提交给 SDM/DRM 驱动，由 DPU 执行图层混合。">
+          <div class="node-label"><span class="dot"></span>HWC</div>
+          <div class="node-name">HWC</div>
+          <div class="node-desc">硬件合成</div>
+          <div class="node-detail"><code>SDM</code> · <code>DRM</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="DPU" data-mbody="显示处理单元生成扫描时序、色彩与缩放，输出至物理接口。">
+          <div class="node-label"><span class="dot"></span>DPU</div>
+          <div class="node-name">DPU</div>
+          <div class="node-desc">显示管线</div>
+          <div class="node-detail"><code>MDP</code> · DSC</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="DSI" data-mbody="显示串行接口链路：高速差分传输视频与控制命令至面板 TCON。">
+          <div class="node-label"><span class="dot"></span>Link</div>
+          <div class="node-name">DSI</div>
+          <div class="node-desc">面板链路</div>
+          <div class="node-detail"><code>DSI0/1</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="Panel" data-mbody="LCD/OLED 模组：接收像素流与 CABC 等控制，完成光电显示。">
+          <div class="node-label"><span class="dot"></span>Out</div>
+          <div class="node-name">Panel</div>
+          <div class="node-desc">物理屏</div>
+          <div class="node-detail"><code>DDIC</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-card">
+      <div class="flow-label">视频：MediaCodec → Venus → DMA-BUF</div>
+      <div class="flow-row">
+        <div class="node compact" style="max-width:180px" data-mtitle="MediaCodec" data-mbody="Android 媒体框架 API：配置码率、Profile 与 Surface/Buffer 模式，调度硬件或软件编解码器。">
+          <div class="node-label"><span class="dot"></span>API</div>
+          <div class="node-name">MediaCodec</div>
+          <div class="node-desc">应用侧编解码</div>
+          <div class="node-detail"><code>Codec2</code> · <code>OMX</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:180px" data-mtitle="Venus" data-mbody="Qualcomm 硬件视频引擎：执行帧级编解码，与 ION 缓冲句柄绑定。">
+          <div class="node-label"><span class="dot"></span>HW</div>
+          <div class="node-name">Venus</div>
+          <div class="node-desc">VPU 固件会话</div>
+          <div class="node-detail"><code>venus</code> 驱动</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:180px" data-mtitle="DMA-BUF" data-mbody="内核 dma-buf 共享文件描述符：相机、GPU、编码器之间零拷贝传递图形缓冲。">
+          <div class="node-label"><span class="dot"></span>Mem</div>
+          <div class="node-name">DMA-BUF</div>
+          <div class="node-desc">跨设备共享</div>
+          <div class="node-detail"><code>ion</code> · <code>dmabuf</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-card">
+      <div class="flow-label">音频：AudioFlinger → ADSP → WCD Codec</div>
+      <div class="flow-row">
+        <div class="node compact" style="max-width:180px" data-mtitle="AudioFlinger" data-mbody="Android 音频服务：混音、路由与 Track 管理，经 HAL 下发到 PCM 设备。">
+          <div class="node-label"><span class="dot"></span>AF</div>
+          <div class="node-name">AudioFlinger</div>
+          <div class="node-desc">策略与混音</div>
+          <div class="node-detail"><code>AAudio</code> · <code>APM</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:180px" data-mtitle="ADSP" data-mbody="LPASS 内音频 DSP：运行 ACDB 路由、AANC 与后处理算法，经 SLIMbus/I2S 到 Codec。">
+          <div class="node-label"><span class="dot"></span>DSP</div>
+          <div class="node-name">ADSP</div>
+          <div class="node-desc">低功耗音频处理</div>
+          <div class="node-detail"><code>AGM</code> · <code>ARCT</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:180px" data-mtitle="WCD Codec" data-mbody="外置音频编解码芯片（如 WCD93xx）：DAC/ADC、耳机检测与 Class-D 功放。">
+          <div class="node-label"><span class="dot"></span>Codec</div>
+          <div class="node-name">WCD Codec</div>
+          <div class="node-desc">模拟前端/后端</div>
+          <div class="node-detail"><code>SLIMbus</code> · HPH</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-banner">
+      <strong>统一记忆：</strong>相机与视频路径大量使用 <code>dma-buf</code>；显示路径关注 <code>HWC</code> 合成降级与 <code>tear</code>；音频路径关注 <code>usecase</code> 与 <code>ACDB</code> 路由一致性。
+    </div>
+  </div>
+
+  <!-- Tab 4: IPC -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">跨子系统 IPC 机制</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="QMI（Qualcomm MSM Interface）" data-mbody="QMI 为面向消息的 RPC 风格协议，客户端通过服务 ID、消息 ID 与 TLV 负载访问 Modem、DSP 等远端服务。Linux 侧常见 qrtr 套接字与 qmi_* 内核驱动；用户态使用 libqmi 或厂商封装。适用于网络拨号、射频配置、传感器与电源策略等控制面，异步请求/响应与指示（indication）并存，需处理服务重启与 SSR 后的重连。">
+          <div class="node-label"><span class="dot"></span>RPC</div>
+          <div class="node-name">QMI</div>
+          <div class="node-desc">基于消息 ID 与 TLV 的异步 RPC，经 QRTR 路由到 Modem/DSP 服务，用于数据拨号、射频与 OEM 私有控制面，与 SSR 生命周期强相关。</div>
+          <div class="node-detail">栈：<code>qrtr</code> · <code>libqmi</code> · <code>qmi_*</code> 驱动</div>
+        </div>
+        <div class="node wide" data-mtitle="GLINK" data-mbody="GLINK 提供子系统间的逻辑链路抽象，可在共享内存之上复用多种底层传输（如 SMEM 环形缓冲）。支持按通道名打开端点、流控与背压，常用于 AP↔ADSP、AP↔CDSP、Modem 侧诊断数据流。与 QMI 可协同：QMI 帧可承载在 GLINK 通道上。调试需关注链路 up/down 事件与 fifo 溢出。">
+          <div class="node-label"><span class="dot"></span>Link</div>
+          <div class="node-name">GLINK</div>
+          <div class="node-desc">跨子系统逻辑链路层，建立在共享内存与环形缓冲之上，提供命名通道与流控，承载诊断、音频与 offload 控制帧。</div>
+          <div class="node-detail">概念：<code>edge</code> · <code>channel</code> · <code>intent</code></div>
+        </div>
+        <div class="node wide" data-mtitle="SMEM（Shared Memory）" data-mbody="SMEM 是 Qualcomm 传统共享内存分配器，划分固定区域给 Modem、DSP 与 AP 交换表项、环形缓冲与小数据块。启动阶段由 boot 链映射物理地址；运行期通过 smem_alloc/smem_get 类接口获取句柄。适用于高通私有协议 payload、少量高频数据；大块媒体缓冲更多走 ION/dma-buf。版本不匹配会导致开机卡 Modem 或 QMI 超时。">
+          <div class="node-label"><span class="dot"></span>MEM</div>
+          <div class="node-name">SMEM</div>
+          <div class="node-desc">预划分共享内存池，供多子系统映射同一段物理 RAM，承载状态表、环形 FIFO 与小包数据，是 GLINK/SMD 等传统通道的底层基础。</div>
+          <div class="node-detail">API 族：<code>smem_*</code> · 与 <code>MPSS</code> 版本绑定</div>
+        </div>
+        <div class="node wide" data-mtitle="SMP2P（Shared Memory Point to Point）" data-mbody="SMP2P 在共享内存上实现点对点门铃与位图状态，用于子系统间极低开销的唤醒、中断与简单标志同步（如 Modem 就绪、休眠投票）。相比 QMI 更轻量，适合电源管理握手与 SSR 恢复协调。驱动层通过 smp2p 设备节点与 irq 域衔接；分析休眠问题时常与 rpmh、subsystem restart 日志一并查看。">
+          <div class="node-label"><span class="dot"></span>Signal</div>
+          <div class="node-name">SMP2P</div>
+          <div class="node-desc">基于共享内存位图与门铃的轻量级点对点握手，用于电源投票、子系统就绪与低延迟事件，不承载复杂 RPC 负载。</div>
+          <div class="node-detail">场景：<code>SSR</code> · <code>sleep/wake</code> · <code>subsystem</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>实践：</strong>抓 <code>logcat -b radio</code> 与 <code>dmesg</code> 中 qrtr/smp2p 报错；Modem 崩溃后观察 QMI 超时与 GLINK 重连顺序。</div>
+  </div>
+
+  <!-- Tab 5: 产品矩阵 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Snapdragon 产品矩阵</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="8 系旗舰" data-mbody="代表：Snapdragon 8 Gen 3 / 8 Elite 等。特性：最新一代 Spectra、Adreno、X 系列 Modem、最强 NPU 与游戏光追/插帧能力，面向全能旗舰机。">
+          <div class="node-label"><span class="dot"></span>Flagship</div>
+          <div class="node-name">8 系旗舰</div>
+          <div class="node-desc">年度顶级移动平台，集成最强 ISP/GPU/Modem/NPU 组合，支撑影像变焦、光追游戏与卫星消息等前沿特性，OEM 用于数字系列与电竞旗舰。</div>
+          <div class="node-detail">例：<code>SM8650</code> · <code>SM8750</code> · X75/X80 Modem</div>
+        </div>
+        <div class="node wide" data-mtitle="7 系高端" data-mbody="代表：7+ Gen 3、7s Gen 2 等。特性：8 系技术下放，均衡性能与功耗，强调游戏与 AI 体验，价格带覆盖轻旗舰。">
+          <div class="node-label"><span class="dot"></span>Premium</div>
+          <div class="node-name">7 系高端</div>
+          <div class="node-desc">中高端甜点定位，继承部分 Spectra/Adreno 架构特性，强调高刷游戏、AI 相机与 5G 体验，适合性能向中端机与线上爆款。</div>
+          <div class="node-detail">例：<code>SM7675</code> · <code>7+ Gen 3</code> · 下放 ISP 算法</div>
+        </div>
+        <div class="node wide" data-mtitle="6 系中端" data-mbody="代表：6 Gen 1/3 等。特性：长续航与够用性能，集成主流 5G 与多摄，面向走量机型。">
+          <div class="node-label"><span class="dot"></span>Mid</div>
+          <div class="node-name">6 系中端</div>
+          <div class="node-desc">均衡成本与体验，提供稳定 5G、主流多摄与 FHD+ 高刷支持，软件特性精简但保留核心多媒体与快充生态兼容。</div>
+          <div class="node-detail">例：<code>SM6450</code> · <code>6 Gen 3</code> · 长续航向</div>
+        </div>
+        <div class="node wide" data-mtitle="4 系入门" data-mbody="代表：4 Gen 2 等。特性：LTE/5G 入门、低功耗与小内存优化，面向百元至千元机。">
+          <div class="node-label"><span class="dot"></span>Value</div>
+          <div class="node-name">4 系入门</div>
+          <div class="node-desc">入门级连接与日常使用，强调芯片面积、功耗与 BOM，满足社交、视频与基础影像，适配小电池与 eMMC 存储主流配置。</div>
+          <div class="node-detail">例：<code>4 Gen 2</code> · LTE/5G 双模入门</div>
+        </div>
+        <div class="node wide" data-mtitle="XR / Auto / IoT" data-mbody="XR：XR2/XR2+ Gen 等面向头显低延迟显示与空间计算。Auto：Ride 平台用于 ADAS 与座舱域控制器。IoT：QCS/QCM 系列用于边缘 AI 网关与机器人。各线软件 BSP 与移动手机差异大。">
+          <div class="node-label"><span class="dot"></span>Vertical</div>
+          <div class="node-name">XR / Auto / IoT</div>
+          <div class="node-desc">垂直行业谱系：XR 侧重透视、SLAM 与低运动光子延迟；汽车侧重功能安全与传感器融合；IoT 侧重长生命周期与工业连接。</div>
+          <div class="node-detail">例：<code>XR2</code> · <code>Snapdragon Ride</code> · <code>QCS6490</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>选型提示：</strong>同数字代内仍有 <code>AC</code> 步进与 <code>Lite</code> 衍生；开发需以 PDK 芯片型号（SMxxxx）为准而非仅营销名。
+    </div>
+  </div>
+
+  <!-- Tab 6: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · 高通平台驱动骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="Platform Driver 框架" data-mbody="高通平台驱动基于 platform_driver 框架，probe 中通过 of_match_table 匹配 DTS compatible 节点，获取 IOMMU、Interconnect、Clock、Regulator 等资源。devm_ 系列 API 确保资源生命周期与设备绑定。">
+          <div class="node-label"><span class="dot"></span>Driver</div>
+          <div class="node-name">Platform Driver 框架</div>
+          <div class="node-desc">platform_driver 注册，probe/remove，DT 解析。</div>
+          <div class="node-detail">关键：<code>of_match_table</code> · <code>devm_*</code> · IOMMU · Interconnect · Clock · Regulator</div>
+        </div>
+        <div class="node wide" data-mtitle="IOMMU/SMMU 配置" data-mbody="高通 SoC 使用 SMMU (System MMU) 进行 IO 虚拟地址映射。驱动中通过 dma_set_mask_and_coherent 设置 DMA 位宽，DTS 中配置 iommus 属性指定 SID。SMMU fault 日志是排查内存访问异常的关键。">
+          <div class="node-label"><span class="dot"></span>IOMMU</div>
+          <div class="node-name">IOMMU/SMMU 配置</div>
+          <div class="node-desc">dma_set_mask，iommu_domain_alloc，SMMU SID/CBN。</div>
+          <div class="node-detail">关键：<code>dma_set_mask_and_coherent</code> · <code>iommus</code> · fault 日志</div>
+        </div>
+        <div class="node wide" data-mtitle="QMI 通信" data-mbody="QMI (Qualcomm MSM Interface) 是与 ADSP/CDSP/Modem 等远程处理器通信的标准协议。驱动通过 qmi_handle_init 注册服务，qmi_send_request 发送请求并等待响应。用于音频 DSP offload、传感器数据传输等场景。">
+          <div class="node-label"><span class="dot"></span>QMI</div>
+          <div class="node-name">QMI 通信</div>
+          <div class="node-desc">qmi_handle_init，qmi_send_request，与 DSP/Modem 通信。</div>
+          <div class="node-detail">关键：<code>qmi_handle_init</code> · <code>qmi_send_request</code> · ADSP/CDSP</div>
+        </div>
+        <div class="node wide" data-mtitle="Interconnect/NoC 带宽" data-mbody="高通 NoC (Network on Chip) 通过 Linux Interconnect 框架管理总线带宽。驱动在 runtime_resume 时调用 icc_set_bw 申请带宽，idle 时释放。带宽不足会导致 DDR 访问延迟增大、显示 underrun 或视频卡顿。">
+          <div class="node-label"><span class="dot"></span>NoC</div>
+          <div class="node-name">Interconnect/NoC 带宽</div>
+          <div class="node-desc">icc_get/set_bw，NoC 路径配置。</div>
+          <div class="node-detail">关键：<code>icc_set_bw</code> · runtime_resume · idle 释放</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>模板文件：</strong><code>qualcomm/qcom_platform_template.c</code>
+    </div>
+
+    <div class="section-title">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="SMMU Fault" data-mbody="现象：内核 panic 或设备无响应，日志中出现 arm-smmu fault。排查：核对 DTS 中 SID 与硬件是否一致；检查 IOVA 范围与 DMA 映射是否越界；确认 dma_alloc_coherent / dma_map_* 与 SMMU 页表配置。">
+          <div class="node-label"><span class="dot"></span>Fault</div>
+          <div class="node-name">SMMU Fault</div>
+          <div class="node-desc">现象：内核 panic 或设备无响应，日志 arm-smmu fault。</div>
+          <div class="node-detail">排查：<code>SID</code> 配置 · IOVA 范围 · DMA mapping</div>
+        </div>
+        <div class="node wide" data-mtitle="Clock 配置异常" data-mbody="现象：设备 probe 失败或功能异常、超时。排查：检查 clk_prepare_enable 返回值与错误码；核对 DTS clock-names 与驱动索引是否一致；关注 GDSC 电源域与 clock 依赖链是否按序使能。">
+          <div class="node-label"><span class="dot"></span>CLK</div>
+          <div class="node-name">Clock 配置异常</div>
+          <div class="node-desc">现象：设备 probe 失败或功能异常。</div>
+          <div class="node-detail">排查：<code>clk_prepare_enable</code> · DTS <code>clock-names</code> · GDSC</div>
+        </div>
+        <div class="node wide" data-mtitle="Remoteproc 加载失败" data-mbody="现象：DSP/Modem 子系统启动失败、服务不可用。排查：确认固件路径与分区内容；检查 PIL 签名与版本匹配；梳理 subsys 依赖与先启顺序（如 Modem 与 IPA）。">
+          <div class="node-label"><span class="dot"></span>RPROC</div>
+          <div class="node-name">Remoteproc 加载失败</div>
+          <div class="node-desc">现象：DSP/Modem 子系统启动失败。</div>
+          <div class="node-detail">排查：固件路径 · PIL 签名 · subsys 依赖</div>
+        </div>
+        <div class="node wide" data-mtitle="启动卡住" data-mbody="现象：Boot 过程停在某阶段无法进入系统。排查：抓取 XBL/ABL 串口日志；对比正常与异常启动差异；必要时收集 ramdump 由工具或厂商分析。">
+          <div class="node-label"><span class="dot"></span>Boot</div>
+          <div class="node-name">启动卡住</div>
+          <div class="node-desc">现象：Boot 过程停在某阶段。</div>
+          <div class="node-detail">排查：XBL/ABL 日志 · 串口输出 · ramdump 分析</div>
+        </div>
+        <div class="node wide" data-mtitle="Thermal 降频" data-mbody="现象：性能突然下降、帧率或算力掉档。排查：查看 thermal zone 与 cooling device 状态；读 tsens 温度曲线；核对 DCVS 与内核 governor 是否在 thermal 压力下限频。">
+          <div class="node-label"><span class="dot"></span>Thermal</div>
+          <div class="node-name">Thermal 降频</div>
+          <div class="node-desc">现象：性能突然下降。</div>
+          <div class="node-detail">排查：thermal zone · cooling device · tsens · DCVS 策略</div>
+        </div>
+        <div class="node wide" data-mtitle="Crashdump 分析" data-mbody="现象：设备异常重启。排查：last_kmsg、pstore；minidump/ramdump 与符号表；配合 QXDM 或现场 logcat/dmesg 还原崩溃前上下文。">
+          <div class="node-label"><span class="dot"></span>Dump</div>
+          <div class="node-name">Crashdump 分析</div>
+          <div class="node-desc">现象：设备重启。</div>
+          <div class="node-detail">排查：<code>last_kmsg</code> · pstore · minidump · QXDM 抓取</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">关键调试工具</div>
+    <div class="tip-card"><strong>工具箱：</strong>QXDM（高通诊断日志）· QPST（刷机工具）· <code>adb shell getprop/setprop</code> · <code>/sys/kernel/debug/</code> · crashdump/ramdump 分析 · QDART（射频校准）</div>
+  </div>
+
+  <!-- Tab: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Qualcomm 快稳省 · 摘要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · 高通平台性能" data-mbody="启动加速：XBL 裁剪冗余驱动 + ABL 并行 Display/Storage 初始化缩短 1-3s；运行时性能：DCVS 动态调频、NoC 带宽（icc_set_bw）按场景预分配、Hexagon DSP offload 计算密集任务、Adreno GPU boost 游戏首帧。完整方法论见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快 · 高通平台性能</div>
+          <div class="node-desc">XBL/ABL 启动裁剪 · DCVS · NoC 带宽 · DSP offload</div>
+          <div class="node-detail"><code>DCVS</code> · <code>icc_set_bw</code> · Hexagon offload · Adreno boost</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · 高通平台稳定性" data-mbody="子系统可靠性：PIL/SSR 机制自动重启崩溃的 ADSP/CDSP/Modem 而不影响 AP；SMMU fault 日志精准定位非法 DMA 访问；Crashdump/Minidump 保留现场用于离线分析；TrustZone WDT 兜底防止整机挂死。详见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳 · 高通平台稳定性</div>
+          <div class="node-desc">SSR 子系统重启 · SMMU fault · Crashdump · TZ WDT</div>
+          <div class="node-detail"><code>PIL</code> · <code>subsys_restart</code> · Minidump · SMMU 日志</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · 高通平台功耗" data-mbody="深度休眠：RPMh 驱动 XO shutdown / VDD min / AOSS sleep 多级低功耗模式；运行时：各 IP 独立 GDSC 电源域 + Runtime PM 按需开关；Interconnect idle 释放带宽；DCVS 与 thermal 协同防止过热同时兼顾续航。延伸阅读：bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省 · 高通平台功耗</div>
+          <div class="node-desc">RPMh 深度休眠 · GDSC · Runtime PM · DCVS+Thermal</div>
+          <div class="node-detail"><code>RPMh</code> · XO shutdown · <code>GDSC</code> · AOSS sleep</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>延伸阅读：</strong>详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>Qualcomm 平台知识图谱 · <span>Snapdragon · CamX · QMI · Boot</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

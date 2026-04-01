@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Display 驱动知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">KNOWLEDGE MAP</div>
+    <h1>Display 驱动知识图谱</h1>
+    <p class="subtitle">涵盖 DRM/KMS 架构、Panel 驱动、MIPI DSI 接口与显示 BringUp 全链路</p>
+  </header>
+
+  <div class="stats-bar" aria-label="统计概览">
+    <div class="stat"><span class="num">8</span><span class="label">系统层次</span></div>
+    <div class="stat"><span class="num">5</span><span class="label">KMS 核心对象</span></div>
+    <div class="stat"><span class="num">7</span><span class="label">Pipeline 阶段</span></div>
+    <div class="stat"><span class="num">7</span><span class="label">BringUp 步骤</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist" aria-label="知识图谱分区">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="0">系统架构</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="1">DRM/KMS 对象</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="2">Display Pipeline</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="3">BringUp 流程</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="4">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="5">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: 系统架构 -->
+  <div class="tab-panel active" role="tabpanel" data-panel="0">
+    <div class="content-card">
+      <h2 class="section-title">八层垂直栈 · 从应用到 Panel</h2>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L1 · 应用层" data-mbody="图形应用、游戏、桌面环境与合成器客户端通过 EGL/GL/Vulkan 与窗口系统交互；Wayland 下客户端向 Compositor 提交 surface，X11 下通过 DRI3/Present 与 X Server 协作。关键路径涉及 dma-buf、fence 与帧节奏。用户态不直接访问 /dev/dri/card0，而是通过 libwayland-client、Xlib 或工具链间接调用。">
+          <div class="node-label"><span class="dot"></span>L1</div>
+          <div class="node-name">App</div>
+          <div class="node-desc">图形应用与客户端，经 EGL/GL 与显示协议对接合成器。</div>
+          <div class="node-detail">协议与 API：<code>Wayland</code> <code>X11/DRI3</code> <code>EGL</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L2 · Wayland / X11" data-mbody="Wayland Compositor（如 Weston、Mutter）或 Xorg 负责窗口合成、光标与多输出管理；通过 libdrm 的 drmGetCap、drmModeGetResources 等枚举 KMS 资源，并使用 drmModeAtomicCommit 或传统 ModeSet 下发显示配置。设备节点通常为 /dev/dri/card0（主节点）与 renderD128（渲染节点）。合成器是用户态与内核 DRM 之间的主要桥梁。">
+          <div class="node-label"><span class="dot"></span>L2</div>
+          <div class="node-name">Wayland / X11</div>
+          <div class="node-desc">显示服务器与合成器，负责合成、模式枚举与 KMS 提交。</div>
+          <div class="node-detail">设备与 API：<code>/dev/dri/card0</code> <code>drmModeAtomicCommit</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L3 · libdrm / Mesa" data-mbody="libdrm 封装 DRM ioctl（如 DRM_IOCTL_MODE_ATOMIC、GEM 相关）；Mesa 提供 Gallium/Vulkan 驱动与 GBM（Generic Buffer Management）用于分配可扫描输出（scanout）缓冲区。用户态通过 dma-buf fd 与内核共享显存。该层将上层图形 API 与内核 DRM 子系统连接起来，是 BringUp 验证时 modetest、drm_info 等工具的依赖基础。">
+          <div class="node-label"><span class="dot"></span>L3</div>
+          <div class="node-name">libdrm / Mesa</div>
+          <div class="node-desc">用户态 DRM 封装与驱动实现，GBM 分配 scanout 与渲染缓冲。</div>
+          <div class="node-detail">关键组件：<code>libdrm</code> <code>GBM</code> <code>dma-buf</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L4 · DRM Core" data-mbody="Linux DRM 子系统核心提供文件操作、ioctl 分发、GEM/TTM 内存管理、同步对象（timeline/syncobj）与 debugfs。驱动注册 struct drm_driver，创建 minor 节点。核心不绑定具体显示硬件，而是通过 KMS、Prime 等通用框架约束驱动行为。调试时常用 sysfs、debugfs 以及内核日志中的 drm 前缀信息定位问题。">
+          <div class="node-label"><span class="dot"></span>L4</div>
+          <div class="node-name">DRM Core</div>
+          <div class="node-desc">内核 DRM 核心：ioctl、GEM、同步与 minor 设备管理。</div>
+          <div class="node-detail">内核结构：<code>struct drm_driver</code> <code>drm_ioctl</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L5 · KMS" data-mbody="Kernel Mode Setting（KMS）管理 CRTC、Plane、Encoder、Connector、Framebuffer 等对象，支持 Atomic Modesetting：一次事务内更新多个对象状态，保证撕裂与中间态可控。驱动实现 drm_mode_config_funcs、atomic_commit 钩子。模式、时序与旋转等属性通过 drm_property 暴露给用户态。Panel 与接口侧的 modes 由 EDID、DTS 或固件提供。">
+          <div class="node-label"><span class="dot"></span>L5</div>
+          <div class="node-name">KMS</div>
+          <div class="node-desc">内核模式设定：CRTC/Plane/Encoder/Connector 与 atomic 提交。</div>
+          <div class="node-detail">机制：<code>atomic_commit</code> <code>drm_property</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L6 · Display Controller" data-mbody="SoC 侧显示控制器（如 DSI/eDP/HDMI Host）负责把内存中的 framebuffer 经 DMA 取数、经 Plane 合成与 CRTC 时序化后输出到 Encoder。寄存器级配置包括像素时钟、数据使能、同步极性等。厂商 BSP 常以 drm_bridge、drm_panel 或私有 encoder 驱动封装；时钟与电源域由 clk/regulator 框架配合 DTS 描述。">
+          <div class="node-label"><span class="dot"></span>L6</div>
+          <div class="node-name">Display Controller</div>
+          <div class="node-desc">SoC 显示主控：取数、合成、时序与输出到物理链路。</div>
+          <div class="node-detail">框架：<code>drm_crtc_helper</code> <code>drm_plane</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L7 · Interface (DSI / eDP / HDMI)" data-mbody="物理或协议层接口：MIPI DSI 使用 D-PHY、LP/HS 模式、DCS 命令初始化 Panel；eDP 基于 DisplayPort 嵌入；HDMI 则遵循 TMDS 与 InfoFrame。驱动侧涉及 drm_bridge、panel-simple 或专用 PHY（如 snps-dsi）。链路训练、lane 数、像素格式与 bpp 需在模式与硬件能力间匹配，否则会出现花屏或无信号。">
+          <div class="node-label"><span class="dot"></span>L7</div>
+          <div class="node-name">Interface (DSI / eDP / HDMI)</div>
+          <div class="node-desc">MIPI DSI、eDP、HDMI 等链路与 PHY、Bridge 配合。</div>
+          <div class="node-detail">协议：<code>MIPI DSI</code> <code>DCS</code> <code>drm_bridge</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="L8 · Panel" data-mbody="LCD/OLED 模组通过 drm_panel 抽象：prepare/enable/disable/unprepare 钩子配合 DSI 命令序列完成上电与初始化；背光常接 PWM、WLED 或 PMIC。DTS 中通过 panel-init-sequence、timing 节点描述分辨率、porch 与 clock。触摸往往为独立 I2C/SPI 设备，与显示 BringUp 并行验证。量产需关注 ESD、休眠唤醒与帧率稳定性。">
+          <div class="node-label"><span class="dot"></span>L8</div>
+          <div class="node-name">Panel</div>
+          <div class="node-desc">模组与初始化序列、背光；drm_panel 与 DTS timing。</div>
+          <div class="node-detail">驱动：<code>drm_panel</code> <code>of_device_id</code> <code>backlight</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: DRM/KMS 对象 -->
+  <div class="tab-panel" role="tabpanel" data-panel="1">
+    <div class="content-card">
+      <h2 class="section-title">KMS 五类核心对象</h2>
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="CRTC" data-mbody="CRTC（Cathode Ray Tube Controller，历史名称沿用）表示一条独立的扫描输出管线，负责从指定 Plane 合成结果产生时序信号（HSYNC/VSYNC/DE）并驱动 Encoder。每个 CRTC 有固定能力（缩放、格式、最大分辨率）。状态包括 mode、active、fb_id 关联等。atomic 提交中 CRTC 与 Plane、Connector 绑定在同一 commit 内更新，避免闪烁。驱动实现 drm_crtc_init_with_planes 等注册流程。">
+          <div class="node-label"><span class="dot"></span>OBJECT</div>
+          <div class="node-name">CRTC</div>
+          <div class="node-desc">扫描输出与时序发生器，一条管线对应一路显示输出。</div>
+          <div class="node-detail">状态与 API：<code>drm_crtc_state</code> <code>mode</code> <code>ACTIVE</code></div>
+        </div>
+        <div class="node compact" data-mtitle="Encoder" data-mbody="Encoder 将 CRTC 的并行像素流编码为特定物理接口所需的信号形式（如 LVDS、DSI、TMDS）。一个 Encoder 通常链接到一个 Connector，也可能经 drm_bridge 链级联。Encoder 状态包括可能的克隆关系与 CRTC 绑定。SoC 集成方案中 Encoder 常与 Display Controller 同 IP，驱动在 atomic_check 中验证 CRTC→Encoder→Connector 拓扑是否合法。">
+          <div class="node-label"><span class="dot"></span>OBJECT</div>
+          <div class="node-name">Encoder</div>
+          <div class="node-desc">把 CRTC 输出编码为接口信号，连接 Bridge 或 Connector。</div>
+          <div class="node-detail">结构：<code>drm_encoder</code> <code>possible_crtcs</code></div>
+        </div>
+        <div class="node compact" data-mtitle="Connector" data-mbody="Connector 表示用户可见的“物理接口”：HDMI-A、DSI、DP 等，承载 hotplug、EDID、音频与链路状态。drm_connector 暴露 modes 列表与连接状态（connected/disconnected）。用户态通过 drmModeGetConnector 枚举。Panel 固定连接时常为 unknown 或 always connected。property 如 brightness、HDR 元数据可挂在 Connector 或 CRTC 上，依驱动设计而定。">
+          <div class="node-label"><span class="dot"></span>OBJECT</div>
+          <div class="node-name">Connector</div>
+          <div class="node-desc">物理连接器抽象：热插拔、EDID、modes 枚举。</div>
+          <div class="node-detail">用户态：<code>drmModeGetConnector</code> <code>EDID</code></div>
+        </div>
+        <div class="node compact" data-mtitle="Plane" data-mbody="Plane 表示一层可参与合成的图像源：Primary、Overlay、Cursor 等类型。每块 Plane 可绑定一个 framebuffer 及 src/dst 矩形，支持旋转、缩放（视硬件）。多 Plane 由硬件合成器按 zpos 叠加。atomic 中 plane_state 记录 fb、crtc、可见性与格式。调试花屏时可检查 plane 是否绑定了正确的 fb 与 format（如 AR24、XR24）。">
+          <div class="node-label"><span class="dot"></span>OBJECT</div>
+          <div class="node-name">Plane</div>
+          <div class="node-desc">合成层：Primary/Overlay/Cursor，绑定 FB 与几何。</div>
+          <div class="node-detail">状态：<code>drm_plane_state</code> <code>zpos</code> <code>format</code></div>
+        </div>
+        <div class="node compact" data-mtitle="Framebuffer" data-mbody="Framebuffer 将 GEM buffer object 与像素格式、pitch、offset 绑定为可扫描的二维图像。创建通过 drmModeAddFB2 或 atomic 里设置 plane 的 fb_id。modifier 描述 tiling/compression（如 ARM AFBC）。无有效 FB 或 pitch 不匹配会导致 underflow 或绿屏。与 dma-buf 导入导出配合可实现零拷贝跨设备共享。">
+          <div class="node-label"><span class="dot"></span>OBJECT</div>
+          <div class="node-name">Framebuffer</div>
+          <div class="node-desc">显存视图：GEM BO + 格式/pitch/modifier。</div>
+          <div class="node-detail">API：<code>drmModeAddFB2</code> <code>DRM_FORMAT_MOD_LINEAR</code></div>
+        </div>
+      </div>
+      <p class="relate"><strong>关系链：</strong>Framebuffer 挂载在 <strong>Plane</strong> 上；<strong>Plane</strong> 提交到 <strong>CRTC</strong>；<strong>CRTC</strong> 输出经 <strong>Encoder</strong>（及可选 <strong>Bridge</strong>）到达 <strong>Connector</strong>，最终到 Panel 或外接显示器。</p>
+      <div class="info-banner">
+        <strong>Atomic commit：</strong>用户态构造 <code>drmModeAtomicReq</code>，对 CRTC / Plane / Connector 等待更新属性一次性 <code>DRM_IOCTL_MODE_ATOMIC</code> 提交；内核 <code>atomic_check</code> 校验拓扑与资源，<code>atomic_commit</code> 或异步 <code>commit_tail</code> 应用到硬件。失败时整批回滚，避免传统 setMode 的多步中间态撕裂。
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Pipeline -->
+  <div class="tab-panel" role="tabpanel" data-panel="2">
+    <div class="content-card">
+      <h2 class="section-title">数据通路 · 七阶段水平流</h2>
+      <p class="flow-label">像素与元数据从左到右流经各阶段，直至 Panel 发光</p>
+      <div class="flow-row">
+        <div class="node compact" data-mtitle="Framebuffer" data-mbody="显存中已布局好的像素缓冲区，指定 DRM 四字格式与 pitch。CPU/GPU 写入完成后通过 fence 或隐式同步确保扫描前可见。本阶段输出的是逻辑图像，尚未与具体 CRTC 时序绑定。">
+          <div class="node-label"><span class="dot"></span>STAGE 1</div>
+          <div class="node-name">Framebuffer</div>
+          <div class="node-desc">GEM BO 上的像素块，含 format 与 pitch。</div>
+          <div class="node-detail">同步：<code>dma-fence</code> <code>DRM_FORMAT_XRGB8888</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" data-mtitle="Plane" data-mbody="从 FB 取指定源矩形，按 dst 缩放/旋转后送入 CRTC 合成。多 Plane 按硬件能力混合。数据流在此阶段完成“图层到扫描线贡献”的映射。">
+          <div class="node-label"><span class="dot"></span>STAGE 2</div>
+          <div class="node-name">Plane</div>
+          <div class="node-desc">图层采样与混合，绑定 FB 与 CRTC。</div>
+          <div class="node-detail">属性：<code>SRC_*</code> <code>CRTC_*</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" data-mtitle="CRTC" data-mbody="按 mode 的像素时钟与 porch 产生时序，将合成结果串行化为 RGB 流。决定分辨率、刷新率与扫描方向。输出对接 Encoder 的像素域。">
+          <div class="node-label"><span class="dot"></span>STAGE 3</div>
+          <div class="node-name">CRTC</div>
+          <div class="node-desc">时序化与扫描，输出连续像素流。</div>
+          <div class="node-detail">参数：<code>htotal</code> <code>vtotal</code> <code>clock</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" data-mtitle="Encoder" data-mbody="把并行 RGB 转为接口编码（如 DSI packer、TMDS）。可能包含颜色空间或位深转换。输出进入下级 Bridge 或直接 Connector。">
+          <div class="node-label"><span class="dot"></span>STAGE 4</div>
+          <div class="node-name">Encoder</div>
+          <div class="node-desc">编码为链路层所需格式。</div>
+          <div class="node-detail">钩子：<code>atomic_enable</code> <code>atomic_disable</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" data-mtitle="Bridge（可选）" data-mbody="外部桥片（如 DSI→LVDS、level shifter）实现协议转换或电平匹配。drm_bridge 链上 attach 顺序影响上电时序。部分方案中 Bridge 承担 Panel 初始化命令转发。">
+          <div class="node-label"><span class="dot"></span>STAGE 5</div>
+          <div class="node-name">Bridge（可选）</div>
+          <div class="node-desc">中间桥接：协议/电平转换，可链式级联。</div>
+          <div class="node-detail">框架：<code>drm_bridge</code> <code>pre_enable</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" data-mtitle="Connector" data-mbody="链路终点前的 KMS 对象，关联 HPD、EDID 与模式协商结果。固定 Panel 时仍提供逻辑 connector 以统一 KMS 模型。">
+          <div class="node-label"><span class="dot"></span>STAGE 6</div>
+          <div class="node-name">Connector</div>
+          <div class="node-desc">连接器状态与模式集合。</div>
+          <div class="node-detail">状态：<code>connected</code> <code>modes[]</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" data-mtitle="Panel" data-mbody="模组接收 DSI/eDP 等串行流，经源驱动 IC 解码后驱动 TFT 像素。背光与 gamma 可独立控制。本阶段完成光电转换，即用户可见“点亮”。">
+          <div class="node-label"><span class="dot"></span>STAGE 7</div>
+          <div class="node-name">Panel</div>
+          <div class="node-desc">液晶/ OLED 显示与背光。</div>
+          <div class="node-detail">驱动：<code>panel_simple_dsi</code> <code>prepare()</code></div>
+        </div>
+      </div>
+      <div class="tip-card"><strong>调试提示：</strong>任一段配置错误都会在后续级联放大；优先用 <code>modetest</code>、<code>dmesg | grep drm</code> 确认 atomic 属性与 <code>DSI</code> 命令是否按预期下发。</div>
+    </div>
+  </div>
+
+  <!-- Tab 4: BringUp -->
+  <div class="tab-panel" role="tabpanel" data-panel="3">
+    <div class="content-card">
+      <h2 class="section-title">BringUp 七步 · 从资料到量产稳定性</h2>
+      <div class="layer">
+        <div class="node wide" data-mtitle="1 · 资料准备" data-mbody="收集 Panel 数据手册、初始化序列、timing 表、电源时序与接口类型（DSI lane 数、burst/video mode）；确认 SoC Display 参考设计与已知 errata。整理引脚、I2C 地址（触摸/PMIC）与原理图 net name，便于与 DTS 节点对应。缺少准确 DCS 序列或 porch 常导致首次点亮失败或闪烁。">
+          <div class="node-label"><span class="dot"></span>STEP 1</div>
+          <div class="node-name">资料准备</div>
+          <div class="node-desc">手册、初始化表、lane 模式、电源时序与参考设计对齐。</div>
+          <div class="node-detail">交付物：<code>datasheet</code> <code>init code</code> <code>timing</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="2 · DTS" data-mbody="在设备树中描述 display-controller、dsi host、panel、backlight、reset/gpio、clk 与 regulator；panel-init-sequence 可用十六进制数组或引用驱动内置表。检查 pinctrl、phy 与 endpoint 图与硬件一致。错误 phandle 或 status = disabled 会导致 probe 失败或屏不亮。与 bootloader 显示参数冲突时需统一由内核或 U-Boot 一方主导。">
+          <div class="node-label"><span class="dot"></span>STEP 2</div>
+          <div class="node-name">DTS</div>
+          <div class="node-desc">节点、电源、GPIO、时钟、DSI panel 绑定与初始化序列。</div>
+          <div class="node-detail">节点：<code>&amp;dsi</code> <code>panel@0</code> <code>backlight</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="3 · 驱动适配" data-mbody="选用或编写 drm_panel / bridge 驱动：实现 probe、解析 OF 属性、注册 drm_panel_ops；与 SoC DSI 控制器驱动匹配 video/burst 模式与 bpp。处理非标准延时与自定义 DCS。在 atomic_enable 路径上保证与参考驱动的上电顺序一致。必要时向厂商索取参考补丁或 WAR（workaround）。">
+          <div class="node-label"><span class="dot"></span>STEP 3</div>
+          <div class="node-name">驱动适配</div>
+          <div class="node-desc">panel/bridge 驱动与 SoC Host 对接，模式与命令序列落地。</div>
+          <div class="node-detail">接口：<code>drm_panel_ops</code> <code>mipi_dsi_*</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="4 · 背光" data-mbody="配置 PWM、WLED、I2C 调光芯片或 PMIC 背光通道；在 drm_panel 与 backlight 设备间建立关联（of_backlight）。验证占空比范围、线性度与开机默认亮度。休眠唤醒需与 panel disable 顺序协调，防止闪屏或过冲电流。部分方案要求先开 DSI 再开背光以避免垃圾画面。">
+          <div class="node-label"><span class="dot"></span>STEP 4</div>
+          <div class="node-name">背光</div>
+          <div class="node-desc">PWM/PMIC 背光链路与 panel 生命周期同步。</div>
+          <div class="node-detail">框架：<code>backlight_device</code> <code>of_find_backlight</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="5 · 画面验证" data-mbody="使用 modetest 纯色、渐变与模式切换验证无撕裂、无条纹；检查时钟抖动与 EMI 下的稳定性。确认分辨率、旋转与多 CRTC 场景。抓逻辑分析仪或 DSI 示波可核对 LP/HS 切换与 escape 命令。花屏时优先核对 porch、pixelclock 与 lane rate。">
+          <div class="node-label"><span class="dot"></span>STEP 5</div>
+          <div class="node-name">画面验证</div>
+          <div class="node-desc">modetest、模式与色彩验证，必要时硬件抓包。</div>
+          <div class="node-detail">工具：<code>modetest</code> <code>drm_info</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="6 · 触摸（可选）" data-mbody="电容触摸 IC 常经 I2C 挂载，与显示无直接数据路径但共享电源与中断；需校准分辨率映射与旋转。驱动常 input 子系统注册；与 suspend/resume 顺序要和 display 一致避免唤醒后触控漂移。多点协议需与厂商固件版本匹配。">
+          <div class="node-label"><span class="dot"></span>STEP 6</div>
+          <div class="node-name">触摸（可选）</div>
+          <div class="node-desc">input 驱动、坐标映射与休眠协同。</div>
+          <div class="node-detail">子系统：<code>input</code> <code>ACPI/OF</code> <code>reset-gpios</code></div>
+        </div>
+      </div>
+      <div class="arrow-down" aria-hidden="true"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="7 · 稳定性" data-mbody="长时压测开关屏、亮度调节、热插拔（外接屏）、内存压力与 GPU 负载并存场景；关注 dmesg 中的 timeout、underflow 与 DSI 错误。修复 race 与 refcount 泄漏；必要时启用 KASAN/lockdep 做驱动级加固。形成 Checklist 与回归用例，保障 OTA 与多版本内核可复现通过。">
+          <div class="node-label"><span class="dot"></span>STEP 7</div>
+          <div class="node-name">稳定性</div>
+          <div class="node-desc">压测、休眠唤醒、错误恢复与回归清单。</div>
+          <div class="node-detail">观测：<code>dmesg</code> <code>underflow</code> <code>ESD</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 5: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel" data-panel="4">
+    <div class="content-card">
+      <h2 class="section-title">代码模板 · Panel 驱动骨架</h2>
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="drm_panel 注册" data-mbody="Panel 驱动在 probe 中通过 devm_regulator_get 获取电源、devm_gpiod_get 获取 reset GPIO、of_find_backlight 绑定背光，然后 mipi_dsi_attach 关联 DSI host。drm_panel_init 设置 funcs 指针后 drm_panel_add 注册到 DRM 子系统。compatible 字符串需与 DTS 一致。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">drm_panel 注册</div>
+          <div class="node-desc">probe 流程：电源/GPIO/背光获取与 DSI attach</div>
+          <div class="node-detail"><code>drm_panel_init</code> · <code>drm_panel_add</code> · <code>mipi_dsi_attach</code></div>
+        </div>
+        <div class="node compact" data-mtitle="初始化命令序列" data-mbody="Panel 初始化通过 mipi_dsi_dcs_write_seq 发送 DCS 命令，包括 Sleep Out (0x11)、Display On (0x29)、MADCTL 方向设置、Gamma 校正等。每条命令间需精确延时（usleep_range），延时不足会导致初始化失败。部分 Panel 需要先发私有 CMD 再发标准 DCS。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">初始化命令序列</div>
+          <div class="node-desc">DCS 命令：Sleep Out / Display On / MADCTL</div>
+          <div class="node-detail"><code>mipi_dsi_dcs_write_seq</code> · LP/HS 模式 · 延时要求</div>
+        </div>
+        <div class="node compact" data-mtitle="生命周期回调" data-mbody="drm_panel_funcs 定义 prepare/enable/disable/unprepare 四个回调，严格顺序：prepare（regulator enable → reset 拉高 → 发送 init 序列）→ enable（开背光）→ disable（关背光）→ unprepare（发送 Display Off + Sleep In → reset 拉低 → regulator disable）。顺序错误会导致闪屏、残影或硬件损坏。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">生命周期回调</div>
+          <div class="node-desc">prepare → enable → disable → unprepare 严格时序</div>
+          <div class="node-detail"><code>drm_panel_funcs</code> · 电源/背光/命令顺序</div>
+        </div>
+        <div class="node compact" data-mtitle="Timing 配置" data-mbody="drm_display_mode 描述分辨率与时序参数：hdisplay/vdisplay 为有效像素区域，hsync_start/end 与 vsync_start/end 定义同步脉冲位置，htotal/vtotal 为总像素（含 porch），clock 为像素时钟 kHz。公式：clock = htotal × vtotal × refresh_rate / 1000。参数需与 Panel datasheet 精确匹配。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">Timing 配置</div>
+          <div class="node-desc">drm_display_mode 时序参数与像素时钟计算</div>
+          <div class="node-detail"><code>hdisplay</code> · <code>htotal</code> · <code>clock</code> · porch 值</div>
+        </div>
+      </div>
+      <div class="info-banner"><strong>模板文件：</strong><code>display/03-Panel驱动开发/05-panel_template.c</code></div>
+    </div>
+
+    <div class="content-card">
+      <h2 class="section-title">疑难杂症 · 快速排查</h2>
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="不亮屏" data-mbody="现象：Panel 完全无显示，背光可能亮也可能不亮。排查步骤：① 检查电源轨（regulator enable 成功？电压正确？）② reset GPIO 时序（拉高后延时够？）③ DSI link 状态（dmesg 中 DSI attach/enable 成功？）④ init 命令是否全部发送成功 ⑤ 背光 PWM/WLED 是否独立供电。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">不亮屏</div>
+          <div class="node-desc">Panel 无显示输出</div>
+          <div class="node-detail">排查：电源轨 → reset GPIO → DSI link → init 命令 → 背光</div>
+        </div>
+        <div class="node compact" data-mtitle="花屏/条纹" data-mbody="现象：有画面但严重失真、水平/垂直条纹或色块错位。排查：① timing porch 参数与 datasheet 核对 ② pixel clock 精度 ③ DSI lane rate 是否匹配 bpp × 分辨率 × 帧率 ④ 数据格式（RGB888/RGB666/RGB565）与 Panel 期望一致 ⑤ MIPI DSI 信号完整性（SI 问题用示波器确认眼图）。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">花屏/条纹</div>
+          <div class="node-desc">显示失真、条纹或色块错位</div>
+          <div class="node-detail">排查：timing porch → pixel clock → lane rate → format → 信号完整性</div>
+        </div>
+        <div class="node compact" data-mtitle="画面撕裂" data-mbody="现象：移动内容时出现水平撕裂线，上半部与下半部不同帧。排查：① TE (Tearing Effect) 信号是否使能 ② 是否使用 atomic commit 的 nonblock + page flip ③ vsync 事件是否正确等待 ④ 双缓冲 / 三缓冲配置 ⑤ Panel 的 cmd mode 是否需要 TE 触发刷新。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">画面撕裂</div>
+          <div class="node-desc">水平撕裂线，帧不同步</div>
+          <div class="node-detail">排查：TE 信号 → atomic commit → vsync → 双缓冲</div>
+        </div>
+        <div class="node compact" data-mtitle="背光不亮" data-mbody="现象：DSI 有信号、Panel 初始化成功但无背光。排查：① PWM 配置（频率/占空比/极性）② WLED 驱动芯片 I2C 通信 ③ of_backlight 绑定是否成功 ④ enable GPIO ⑤ 背光电源轨独立供电 ⑥ Panel prepare 与 enable 回调中背光使能顺序。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">背光不亮</div>
+          <div class="node-desc">有 DSI 信号但无背光输出</div>
+          <div class="node-detail">排查：PWM → WLED → of_backlight → enable GPIO</div>
+        </div>
+        <div class="node compact" data-mtitle="休眠唤醒闪屏" data-mbody="现象：resume 后短暂闪白屏或花屏再恢复正常。排查：① prepare/unprepare 中电源与命令顺序 ② resume 时 init 序列是否完整重发 ③ 背光使能与画面就绪的时序差 ④ framebuffer 内容在 suspend 期间是否被释放 ⑤ CRTC atomic 状态恢复。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">休眠唤醒闪屏</div>
+          <div class="node-desc">resume 后短暂异常画面</div>
+          <div class="node-detail">排查：prepare/unprepare 时序 → init 重发 → 背光延时</div>
+        </div>
+        <div class="node compact" data-mtitle="HDMI 无信号" data-mbody="现象：外接显示器无画面，connector 状态 disconnected。排查：① HPD (Hot Plug Detect) GPIO/IRQ 检测 ② EDID 读取是否成功（I2C DDC 通道）③ TMDS 时钟与 lane 配置 ④ connector status 在 debugfs 中的状态 ⑤ 桥片（Bridge）probe 是否成功。">
+          <div class="node-label"><span class="dot"></span>Triage</div>
+          <div class="node-name">HDMI 无信号</div>
+          <div class="node-desc">外接显示器无画面</div>
+          <div class="node-detail">排查：HPD → EDID → TMDS clock → connector status</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-card">
+      <h2 class="section-title">关键调试工具</h2>
+      <div class="tip-card">
+        <strong>modetest</strong>（点屏/模式切换/测试图案 -s connector_id@crtc_id:WxH）· <strong>drm_info</strong>（KMS 拓扑与属性查看）· <strong>dmesg | grep drm/dsi</strong>（内核日志过滤）· <strong>/sys/class/drm/</strong>（connector status/EDID/modes）· <strong>weston</strong>（Wayland 合成器端到端验证）· <strong>DSI 示波器</strong>（LP/HS 信号/眼图/时序分析）
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel" data-panel="5">
+    <div class="content-card">
+      <h2 class="section-title">Display 快稳省 · 概要</h2>
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="快 · Display 性能" data-mbody="首帧显示加速、Plane 合成性能、刷新率动态切换，GPU 与 HWC 合成选择。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快</div>
+          <div class="node-desc">首帧与合成吞吐、动态刷新率及合成路径选型</div>
+          <div class="node-detail"><code>HWC</code> · <code>atomic</code> · refresh</div>
+        </div>
+        <div class="node compact" data-mtitle="稳 · Display 可靠性" data-mbody="长时间显示无 underflow，ESD 恢复，休眠唤醒无闪屏，多屏热插拔稳定。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳</div>
+          <div class="node-desc">underflow/ESD、休眠唤醒画面与多屏插拔</div>
+          <div class="node-detail">underflow · ESD · hotplug</div>
+        </div>
+        <div class="node compact" data-mtitle="省 · Display 功耗" data-mbody="ULPS 低功耗、Panel idle mode、背光自适应，刷新率降频如 60→30Hz。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省</div>
+          <div class="node-desc">链路低功耗、背光策略与刷新率阶梯降耗</div>
+          <div class="node-detail"><code>ULPS</code> · backlight · RR</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card">详细内容请参阅独立知识库：<strong>bsp-快稳省/</strong></div>
+  </div>
+
+  <footer>Display 驱动知识图谱 · <span>Pink KMS Template · 实战工具箱</span> · 点击节点查看详情</footer>
+</div>
+
+<div class="modal-overlay" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="modalClose" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.tab-btn');
+  var panels = document.querySelectorAll('.tab-panel');
+  var modal = document.getElementById('modal');
+  var modalTitle = document.getElementById('modalTitle');
+  var modalBody = document.getElementById('modalBody');
+  var modalClose = document.getElementById('modalClose');
+
+  function setTab(index) {
+    tabs.forEach(function (btn, i) {
+      var on = i === index;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (panel, i) {
+      panel.classList.toggle('active', i === index);
+    });
+  }
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var idx = parseInt(btn.getAttribute('data-tab'), 10);
+      if (!isNaN(idx)) setTab(idx);
+    });
+  });
+
+  function openModal(title, body) {
+    modalTitle.textContent = title || '';
+    modalBody.textContent = body || '';
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('.node').forEach(function (node) {
+    node.addEventListener('click', function () {
+      var t = node.getAttribute('data-mtitle') || '';
+      var b = node.getAttribute('data-mbody') || '';
+      openModal(t, b);
+    });
+  });
+
+  modalClose.addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+  });
+})();
+</script>
+</body>
+</html>

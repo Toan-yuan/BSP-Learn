@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSP 快稳省 技术知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:11px;font-weight:500;padding:8px 16px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node-grid.three-col{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.node-grid.three-col{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">Knowledge Map</div>
+    <h1>BSP 快稳省 技术知识图谱</h1>
+    <p class="subtitle">涵盖启动优化、性能调优、系统稳定性、异常恢复、功耗分析与场景优化全链路<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">6</span><span class="label">核心方向</span></div>
+    <div class="stat"><span class="num">3</span><span class="label">优化维度</span></div>
+    <div class="stat"><span class="num">20+</span><span class="label">工具方法</span></div>
+    <div class="stat"><span class="num">50+</span><span class="label">关键技巧</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">快 · 启动优化</button>
+    <button type="button" class="tab-btn" role="tab">快 · 性能调优</button>
+    <button type="button" class="tab-btn" role="tab">稳 · 系统稳定性</button>
+    <button type="button" class="tab-btn" role="tab">稳 · 异常恢复</button>
+    <button type="button" class="tab-btn" role="tab">省 · 功耗分析</button>
+    <button type="button" class="tab-btn" role="tab">省 · 场景优化</button>
+  </nav>
+
+  <!-- Tab 1: 快 · 启动优化 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">启动优化 · 从 30s 到 8s</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" style="max-width:520px" data-mtitle="PBL / XBL / ABL" data-mbody="Bootloader 链路由 PBL（Primary Boot Loader）最先执行，负责最小硬件与下一级镜像校验加载；XBL（eXtensible Boot Loader）阶段完成 DDR training、时钟与 PMIC 初始化，并加载 ABL 与内核相关镜像。ABL（Application Boot Loader）常含 UEFI 或厂商定制逻辑，负责显示早期 logo、安全启动与向内核移交。优化上可在 XBL 裁剪未用驱动与调试路径、合并重复初始化；在 ABL 将 display 与 storage 并行初始化、减少串口同步输出，通常可缩短整机启动 1～3 秒，但需验证安全与 OTA 兼容性。">
+          <div class="node-label"><span class="dot"></span>Boot</div>
+          <div class="node-name">PBL / XBL / ABL</div>
+          <div class="node-desc">Bootloader 阶段：固件加载、硬件初始化、DDR training</div>
+          <div class="node-detail"><code>PBL→XBL→ABL</code> · 裁剪驱动 · display/storage 并行</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" style="max-width:520px" data-mtitle="Kernel Boot" data-mbody="内核启动阶段可通过 initcall_debug 打印各 initcall 耗时，定位拖慢启动的驱动或子系统；对非启动必需模块采用 modprobe 延迟加载或 built-in 改模块。设备树 DTS 应移除未使用节点与冗余 reserved-memory，减少解析与 probe 时间。内核镜像可选用 LZ4 等更快解压算法（对比 GZIP 权衡体积与速度）。printk 在量产中可降为较低级别或使用 earlyprintk 合并输出，避免大量同步控制台 IO 阻塞启动关键路径。">
+          <div class="node-label"><span class="dot"></span>Kernel</div>
+          <div class="node-name">Kernel Boot</div>
+          <div class="node-desc">initcall 优化、模块裁剪、DTS 精简</div>
+          <div class="node-detail"><code>initcall_debug</code> · 延迟加载 · LZ4/GZIP · printk</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" style="max-width:520px" data-mtitle="Init / RC" data-mbody="init 与 rc 脚本决定用户态服务启动拓扑。可将同类服务合并为单脚本或减少 fork/exec 次数；用 bootchart、logcat 与 property 日志识别 on boot 关键路径上的 service，保证相机、显示等强相关服务优先。对非关键能力使用 class late_start 或单独 trigger 延后启动；在可行时将 property 触发的串行链改为异步或合并 trigger，减少 boot 阶段 property 风暴。每次改动需对比冷启动总时长与功能回归。">
+          <div class="node-label"><span class="dot"></span>Userspace</div>
+          <div class="node-name">Init / RC</div>
+          <div class="node-desc">服务启动顺序、关键路径优化</div>
+          <div class="node-detail"><code>late_start</code> · property trigger · 关键路径</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" style="max-width:520px" data-mtitle="Zygote / System" data-mbody="Zygote 预加载类列表直接影响应用进程 fork 后首次使用类的耗时，应在保证兼容前提下精简预加载集合并按产品场景定制。dex2oat 可结合 PGO profile 与 boot image profile 优化编译布局，缩短首次解释执行与 JIT 压力。SystemServer 中部分服务可延迟注册或按需启动，避免在 system_ready 前阻塞；同时关注 PackageManager、ActivityManager 等大服务的初始化顺序与锁竞争。需配合 systrace 观察 system_server 主线程与 binder 调用分布。">
+          <div class="node-label"><span class="dot"></span>Android</div>
+          <div class="node-name">Zygote / System</div>
+          <div class="node-desc">预加载优化、dex2oat、JIT warm-up</div>
+          <div class="node-detail">class preload · PGO · SystemServer 延迟注册</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" style="max-width:520px" data-mtitle="Launcher 首帧" data-mbody="Launcher 冷启动路径涵盖 Activity create、Window 添加、Choreographer 调度与首帧合成上屏。可启用系统 Splash Screen API 或定制占位图缩短白屏感知；将非首屏数据与网络请求异步化，避免阻塞主线程 inflate 与 measure/layout。精简 View 层级、减少过度绘制与复杂动画，对 RecyclerView 使用合理缓存策略。结合 Perfetto 分析 Choreographer#doFrame 与 RenderThread，定位 GPU 与 CPU 侧瓶颈，使首帧时间稳定达标。">
+          <div class="node-label"><span class="dot"></span>UI</div>
+          <div class="node-name">Launcher 首帧</div>
+          <div class="node-desc">冷启动优化、首帧渲染加速</div>
+          <div class="node-detail">splash · 异步加载 · view 层级 · Perfetto</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>核心工具：</strong>bootchart · dmesg（<code>printk_time</code>）· systrace · <code>logcat -b events | grep boot</code></div>
+    <div class="info-banner"><strong>优化原则：</strong>先测量后优化，每次只改一个变量，回归验证不引入功能问题。</div>
+  </div>
+
+  <!-- Tab 2: 快 · 性能调优 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">性能调优 · CPU / 内存 / IO</div>
+    <div class="content-card">
+      <div class="node-grid three-col">
+        <div class="node wide" data-mtitle="CPU 调频策略" data-mbody="CPUFreq governor 决定内核如何根据负载升降频：interactive/schedutil 侧重响应延迟，powersave 侧重省电，performance 锁定高频适合基准与排查。调优需结合场景设定 sampling_rate、hispeed_freq、target_loads 等参数，并注意与 thermal 限频的交互。平台常提供节点与 debugfs 接口，可用 trace 观察 governor 决策路径。错误配置会导致卡顿或功耗飙升，应在代表性负载下用 perf/simpleperf 验证 IPC 与调度延迟。">
+          <div class="node-label"><span class="dot"></span>CPU</div>
+          <div class="node-name">CPU 调频策略</div>
+          <div class="node-desc">CPUFreq governor 选型与调优</div>
+        </div>
+        <div class="node wide" data-mtitle="CPU 绑核" data-mbody="通过 taskset、cgroup.cpuset、sched_setaffinity 将关键线程绑定到大核或隔离核，可减少跨簇迁移与缓存失效。内核 isolcpus 可把指定 CPU 从通用调度域剥离，供实时或高性能线程独占，但需评估其余核负载与中断亲和性。绑核不当会引发单核过热或负载不均，应结合 top、sched 跟踪与帧率曲线综合评估。与能效相关的场景可对小后台任务绑小核以节省功耗。">
+          <div class="node-label"><span class="dot"></span>CPU</div>
+          <div class="node-name">CPU 绑核</div>
+          <div class="node-desc">affinity / isolcpus / cgroup</div>
+        </div>
+        <div class="node wide" data-mtitle="GPU DVFS" data-mbody="GPU 通过 devfreq 与 OPP 表在频率与电压间切换，governor 如 simple_ondemand、msm-adreno 等与负载和场景相关。可配置 boost 时长与频率上限以兼顾游戏与 UI 流畅；注意与 CPU、DDR 的瓶颈耦合。调试需抓取 GPU 利用率、带宽与帧耗时，避免长时间顶频导致 thermal throttle。厂商工具链常提供 trace marker 与 sysfs 节点用于验证 DVFS 策略是否符合产品定义。">
+          <div class="node-label"><span class="dot"></span>GPU</div>
+          <div class="node-name">GPU DVFS</div>
+          <div class="node-desc">devfreq governor / 频率表 / boost</div>
+        </div>
+        <div class="node wide" data-mtitle="DDR 带宽" data-mbody="内存子系统带宽由频率、通道宽度与控制器调度共同决定。bw_hwmon 等 governor 依据带宽利用率调节 DDR 频率，需与 interconnect 路径上的 master 请求对齐。高分辨率显示、相机与 GPU 并发时易出现带宽争用，表现为掉帧与长尾延迟。可通过 perfetto 内存带宽计数器、厂商 PMU 与压力测试摸底 headroom，再在 DTS/OPP 中微调表项与 idle 策略，平衡性能与待机电流。">
+          <div class="node-label"><span class="dot"></span>Memory</div>
+          <div class="node-name">DDR 带宽</div>
+          <div class="node-desc">bw_hwmon / interconnect / 频率调节</div>
+        </div>
+        <div class="node wide" data-mtitle="IO 调度" data-mbody="块层多队列下常见调度器包括 mq-deadline、bfq 与 none。mq-deadline 在延迟与吞吐间较均衡；bfq 强调交互公平但 CPU 开销更大；none 适合 NVMe 等低延迟设备由硬件自行调度。选型应基于随机/顺序读写比例与是否共存实时业务。可用 fio、iostat 与 blktrace 对比延迟分布，避免在嵌入式 eMMC/UFS 上盲目套用桌面默认值导致尾延迟恶化。">
+          <div class="node-label"><span class="dot"></span>IO</div>
+          <div class="node-name">IO 调度</div>
+          <div class="node-desc">mq-deadline / bfq / none 选型</div>
+        </div>
+        <div class="node wide" data-mtitle="内存策略" data-mbody="ZRAM 以压缩交换减轻闪存写放大，适合内存紧张设备；参数需权衡压缩算法与 CPU 占用。LMK/lowmemorykiller 与 PSI 机制影响后台回收与前台保活，阈值不当会误杀或卡顿。watermark 与 min_free_kbytes 控制直接回收触发点，影响分配延迟。CMA 为连续物理内存预留，对相机、多媒体 DMA 重要，需与 buddy 与 movable zone 规划一致。调优应结合 vmstat、procrank 与真实多应用场景压测。">
+          <div class="node-label"><span class="dot"></span>Memory</div>
+          <div class="node-name">内存策略</div>
+          <div class="node-desc">ZRAM / LMK / watermark / CMA</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>核心工具：</strong>perf / simpleperf · perfetto · systrace · top / htop · vmstat · iostat</div>
+  </div>
+
+  <!-- Tab 3: 稳 · 系统稳定性 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">系统稳定性 · 测试与加固</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="Monkey 测试" data-mbody="Monkey 通过向系统注入伪随机用户事件（触摸、按键、导航等）在长时间内模糊测试应用与框架健壮性。应固定 seed 以便崩溃后复现相同事件序列，并结合 --throttle 控制事件间隔模拟真实操作节奏。可针对特定包名缩小范围，减少无效路径。Monkey 适合发现 ANR、Java 层 NPE 与部分 native 问题，但对业务逻辑覆盖有限，需与专项用例和长稳压测互补。">
+          <div class="node-label"><span class="dot"></span>Test</div>
+          <div class="node-name">Monkey 测试</div>
+          <div class="node-desc">随机事件注入、seed 复现</div>
+        </div>
+        <div class="node wide" data-mtitle="长稳压测" data-mbody="72h、168h 等级别的长稳测试用于暴露内存泄漏、热衰减、文件系统碎片与偶现硬件交互问题。方案需定义循环场景（播放、待机、切换应用、充电等）、环境温湿度与网络条件，并记录版本与配置基线。期间应自动化采集 log、dmesg、温度与电流，异常触发抓完整 bugreport。通过对比多轮数据判断是否为退化趋势，为发布门禁提供量化依据。">
+          <div class="node-label"><span class="dot"></span>Test</div>
+          <div class="node-name">长稳压测</div>
+          <div class="node-desc">72h / 168h 方案设计</div>
+        </div>
+        <div class="node wide" data-mtitle="内存压测" data-mbody="memtester 在用户态对分配内存做模式读写校验，可发现部分硬件位翻转与驱动映射问题；stressapptest 更侧重系统级内存与 CPU 并发压力。测试应在接近量产内核参数与后台负载下运行，避免与生产安全策略冲突。长时间高负载会加速器件老化，需控制温度与测试批次。结果需结合 MCE、EDAC 与内核日志判断是否指向 DRAM 或总线硬件缺陷。">
+          <div class="node-label"><span class="dot"></span>Test</div>
+          <div class="node-name">内存压测</div>
+          <div class="node-desc">memtester / stressapptest</div>
+        </div>
+        <div class="node wide" data-mtitle="Watchdog" data-mbody="硬件看门狗在系统死锁或 panic 无法喂狗时复位整机，软件 watchdog（如 softdog）依赖内核调度，适用于检测 hung task。配置超时时间需大于正常峰值操作又足够短以缩短现场挂死时间。恢复策略可结合 ramdump、pstore 与 bootloader 计数，区分偶发与硬件故障。调试阶段可临时延长或关闭 WDT，但量产必须启用并验证与 suspend/resume、深度睡眠的兼容性。">
+          <div class="node-label"><span class="dot"></span>HW/SW</div>
+          <div class="node-name">Watchdog</div>
+          <div class="node-desc">软硬 WDT 配置与恢复</div>
+        </div>
+        <div class="node wide" data-mtitle="KASAN / UBSAN" data-mbody="KASAN 通过影子内存检测越界与 use-after-free，开销大，通常仅用于 debug 内核或 CI 镜像。UBSAN 在编译期插入未定义行为检查，如整数溢出与对齐违规，对性能影响相对可控可分段启用。二者能提前发现驱动与内核模块中的隐蔽内存错误，减少现场随机崩溃。启用后需关注镜像体积与启动时间，并在发布前关闭或使用仅检测模式。">
+          <div class="node-label"><span class="dot"></span>Kernel</div>
+          <div class="node-name">KASAN / UBSAN</div>
+          <div class="node-desc">内核 sanitizer</div>
+        </div>
+        <div class="node wide" data-mtitle="lockdep" data-mbody="lockdep 运行时跟踪锁获取顺序，检测潜在死锁、递归锁误用与 irq-unsafe 锁组合。对复杂驱动与多子系统交互价值极高，但会显著增加锁操作开销，一般用于开发调试构建。报告中的 circle 与依赖链应结合代码路径分析是真实死锁还是误报。修复后应在无 lockdep 的生产配置下做压力测试，确认性能与行为无回归。">
+          <div class="node-label"><span class="dot"></span>Kernel</div>
+          <div class="node-name">lockdep</div>
+          <div class="node-desc">死锁检测</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>核心工具：</strong>stressapptest · memtester · stress-ng · rtcwake · KASAN · lockdep</div>
+  </div>
+
+  <!-- Tab 4: 稳 · 异常恢复 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">异常恢复 · Panic 到自愈</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:140px" data-mtitle="Panic 触发" data-mbody="内核或关键子系统在断言失败、非法访问或不可恢复错误时触发 panic，停止正常调度并尝试同步日志与转储。理解触发条件有助于区分一次性硬件异常与可修复软件缺陷。现场需记录复现场景、负载与温度，并结合 taint 标志判断是否加载过专有模块或处于不安全测试配置，为后续符号化与根因分析保留完整上下文。">
+          <div class="node-name">Panic 触发</div>
+          <div class="node-desc">异常停止点</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="日志捕获" data-mbody="通过 pstore、ramoops、串口与远程日志收集 panic 栈与最后消息。配置持久化分区与大小，确保覆盖写策略下仍能保留关键字段。用户态需配合 dropbox 或厂商云服务上传。建议在量产打开 ramconsole 或等价机制并限制敏感信息，同时验证存储磨损与加密策略，避免日志丢失导致无法闭环。">
+          <div class="node-name">日志捕获</div>
+          <div class="node-desc">pstore / 串口</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="符号定位" data-mbody="使用带符号的 vmlinux 与 addr2line、gdb 或 crash utility 将 PC 地址解析为函数与行号。需保证构建号与现场镜像一致，否则偏移会错位导致误判。对内核模块需叠加模块基址；对 inline 与尾调用栈要人工核对反汇编。建立符号服务器或版本归档可显著缩短定位周期。">
+          <div class="node-name">符号定位</div>
+          <div class="node-desc">addr2line / crash</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="根因分析" data-mbody="结合调用栈、寄存器与最近 dmesg 推断是竞态、空指针还是硬件故障。对偶现问题建立时间线与相关子系统变更列表，必要时加 tracepoint 或动态探针复现。与硬件团队交叉验证电源轨、温度与 EMC 干扰，避免将间歇性硬件问题误判为纯软件缺陷，延误修复窗口。">
+          <div class="node-name">根因分析</div>
+          <div class="node-desc">栈与寄存器</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="修复验证" data-mbody="补丁合入后在相同场景与压力下回归，并观察多版本灰度指标。对恢复相关改动需做异常注入与 OTA 回退演练，确保自愈路径可靠。门禁应包含 Monkey、长稳与专项崩溃率对比，确认修复不引入性能回退或新的唤醒源，再推进合入主线与发布分支。">
+          <div class="node-name">修复验证</div>
+          <div class="node-desc">回归与灰度</div>
+        </div>
+      </div>
+    </div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="Kernel Panic" data-mbody="Kernel Panic 日志包含寄存器、调用栈与 taint 标志。使用 addr2line 将 EIP/PC 对应到源码行；crash utility 可在离线分析 vmcore。需注意模块地址需减去加载基址。若为 BUG_ON 触发，应评估是否可降级为可恢复错误路径。硬件相关 panic 需交叉验证温度、电源与时钟。">
+          <div class="node-label"><span class="dot"></span>Kernel</div>
+          <div class="node-name">Kernel Panic</div>
+          <div class="node-desc">日志解读 / addr2line / crash utility</div>
+        </div>
+        <div class="node wide" data-mtitle="ANR" data-mbody="Application Not Responding 由系统监控主线程或关键线程在超时内未处理输入或广播。应抓取 traces.txt 与主线程栈，区分锁等待、binder 阻塞与 IO 慢路径。结合 StrictMode 与 systrace 定位具体函数。修复后需在低内存与后台负载下复现验证，避免仅在高配机上通过。">
+          <div class="node-label"><span class="dot"></span>Framework</div>
+          <div class="node-name">ANR</div>
+          <div class="node-desc">trace 分析 / 主线程阻塞定位</div>
+        </div>
+        <div class="node wide" data-mtitle="Tombstone" data-mbody="Native crash 生成 tombstone 文件，含各线程寄存器、maps 与 backtrace。需匹配带符号的 so 与正确 ABI，用 ndk-stack 或 llvm-symbolizer 解析。常见原因为 JNI 空指针、SIGSEGV 与 heap 损坏。分析时应关注 fault addr 与 faulting 指令，区分代码段与无效映射。">
+          <div class="node-label"><span class="dot"></span>Native</div>
+          <div class="node-name">Tombstone</div>
+          <div class="node-desc">native crash 分析</div>
+        </div>
+        <div class="node wide" data-mtitle="SSR" data-mbody="Subsystem Restart 在 modem、WiFi、DSP 等子系统崩溃时由守护进程或内核触发独立重启该子系统而非整机复位，缩短恢复时间。需定义重启策略、超时与重试上限，防止重启风暴。日志中常出现 Subsys Restart 关键字，应与 QMI、HAL 状态机联合分析。">
+          <div class="node-label"><span class="dot"></span>Recover</div>
+          <div class="node-name">SSR</div>
+          <div class="node-desc">子系统重启机制</div>
+        </div>
+        <div class="node wide" data-mtitle="OTA 回退" data-mbody="A/B 分区与 bootctrl 支持在 OTA 失败或启动验证失败时切换 slot 回退到上一版本。需验证 metadata、vbmeta 与防回滚 fuse 策略。BSP 应保证 recovery 与 fastboot 路径可强制切 slot。回退演练要覆盖差分包与全量包、低电量与中途中断场景。">
+          <div class="node-label"><span class="dot"></span>OTA</div>
+          <div class="node-name">OTA 回退</div>
+          <div class="node-desc">A/B slot / bootctrl</div>
+        </div>
+        <div class="node wide" data-mtitle="Service Restart" data-mbody="init rc 中通过 onrestart、class_reset 等定义服务崩溃后的重启策略与依赖顺序。关键服务可设置重启间隔与最大次数，避免无限重启刷日志。与 zygote、surfaceflinger 等系统服务联动时需评估级联影响。修改 rc 后要做异常 kill 测试验证恢复时间与用户可见行为。">
+          <div class="node-label"><span class="dot"></span>Init</div>
+          <div class="node-name">Service Restart</div>
+          <div class="node-desc">init rc 恢复策略</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 5: 省 · 功耗分析 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">功耗分析 · 测量与定位</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="电流测量" data-mbody="使用台式电源回读、精密分流电阻、功率计或 Monsoon Power Monitor 等在电池端或 VBAT 轨测量平均与峰值电流。需注意采样率对短脉冲唤醒的捕获能力，以及 USB 供电与电池模型的差异。测量前应校准线损与温度漂移。建立基线场景（待机、亮屏 idle、重载）便于对比优化前后差异。">
+          <div class="node-label"><span class="dot"></span>Measure</div>
+          <div class="node-name">电流测量</div>
+          <div class="node-desc">功率计 / Monsoon / 测量方法</div>
+        </div>
+        <div class="node wide" data-mtitle="Wakeup Source" data-mbody="内核 wakeup_sources 与统计接口可列出阻止系统进入深度睡眠的源及其累计时间。常见泄漏为未释放的 wakelock、驱动 autosuspend 失败或 IRQ 风暴。Android 上还需结合 batterystats 与 partial wakelock 历史。定位时可在怀疑驱动上临时加 trace 或对比 suspend 成功前后的 sysfs 计数。">
+          <div class="node-label"><span class="dot"></span>Suspend</div>
+          <div class="node-name">Wakeup Source</div>
+          <div class="node-desc">wakelock 泄漏排查</div>
+        </div>
+        <div class="node wide" data-mtitle="Suspend 分析" data-mbody="Suspend-to-RAM 各阶段（freeze、device suspend、platform sleep）耗时与电流台阶可反映驱动挂起质量与硬件漏电。使用 ftrace、printk_time 与电流波形对齐，找出长尾设备。部分 SoC 提供 debug 节点打印未进入低功耗的外设。优化需在功能正确前提下逐个关闭时钟与电源域。">
+          <div class="node-label"><span class="dot"></span>Suspend</div>
+          <div class="node-name">Suspend 分析</div>
+          <div class="node-desc">各阶段电流 / 延迟</div>
+        </div>
+        <div class="node wide" data-mtitle="Battery Historian" data-mbody="Battery Historian 将 bugreport 中的 batterystats 转为时间线图表，展示唤醒、Job、GPS、屏幕与前台应用耗电占比。适合对比版本与定位异常唤醒簇。使用前需清空历史或抓取足够长窗口。与内核 wakeup 统计交叉验证可区分应用层与驱动层责任。">
+          <div class="node-label"><span class="dot"></span>Tool</div>
+          <div class="node-name">Battery Historian</div>
+          <div class="node-desc">batterystats 可视化</div>
+        </div>
+        <div class="node wide" data-mtitle="Runtime PM" data-mbody="Runtime PM 通过 autosuspend 延迟与 usage_count 在设备空闲时自动挂起，减少静态电流。驱动需正确实现 runtime_suspend/resume 与 idle 判断，避免与系统 suspend 竞态。debugfs 可查看子设备挂起状态与自动超时配置。错误实现会导致功能间歇失败或无法降耗。">
+          <div class="node-label"><span class="dot"></span>Driver</div>
+          <div class="node-name">Runtime PM</div>
+          <div class="node-desc">autosuspend / use_count</div>
+        </div>
+        <div class="node wide" data-mtitle="组件功耗" data-mbody="整机功耗可拆解为 CPU、GPU、DDR、显示背光、射频与传感器等模块贡献。通过控制变量法与场景脚本单独拉高某一子系统，结合 PMIC  rail 测量或估算模型得到占比。热力图与 DVFS trace 有助于识别是否存在无效高频。目标是在 SLA 下最小化各组件同时高峰重叠。">
+          <div class="node-label"><span class="dot"></span>Breakdown</div>
+          <div class="node-name">组件功耗</div>
+          <div class="node-desc">CPU / GPU / DDR / RF 占比</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>核心工具：</strong>powertop · Battery Historian · <code>dumpsys battery</code> · <code>/sys/kernel/debug/wakeup_sources</code></div>
+  </div>
+
+  <!-- Tab 6: 省 · 场景优化 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">场景优化 · 按需精控</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="待机省电" data-mbody="Doze 与 App Standby 限制后台网络与唤醒，减少待机电流尖峰。需合理配置白名单与前台服务策略，避免关键推送被误杀。Alarm 合并与精确闹钟权限管控可降低周期性唤醒频率。配合传感器 batching 与低功耗定位模式，在深度待机下保持可接受的业务响应。">
+          <div class="node-label"><span class="dot"></span>Scene</div>
+          <div class="node-name">待机省电</div>
+          <div class="node-desc">Doze / App Standby / alarm 合并</div>
+        </div>
+        <div class="node wide" data-mtitle="音频播放" data-mbody="音乐与语音场景可启用 DSP offload、压缩格式硬件解码与低功耗音频路径，使 AP 在部分时间进入 idle。需验证不同采样率与蓝牙 A2DP 下的时钟与 PLL 策略。避免无效混音线程与过高优先级导致无法组簇降频。长播场景应监控温度与耳机检测中断频率。">
+          <div class="node-label"><span class="dot"></span>Scene</div>
+          <div class="node-name">音频播放</div>
+          <div class="node-desc">DSP offload / 低功耗路径</div>
+        </div>
+        <div class="node wide" data-mtitle="视频播放" data-mbody="优先硬解降低 CPU 与 GPU 通用计算负载；根据内容帧率协商显示刷新率，避免固定 120Hz 空耗。可在非交互阶段对 GPU 与 DDR 适度降频，注意与显示合成 tearing 的权衡。HDR 与宽色域路径功耗更高，需产品定义上限。结合 Simpleperf 确认解码器与 Surface 路径无多余拷贝。">
+          <div class="node-label"><span class="dot"></span>Scene</div>
+          <div class="node-name">视频播放</div>
+          <div class="node-desc">硬解 / 刷新率 / GPU 降频</div>
+        </div>
+        <div class="node wide" data-mtitle="Camera" data-mbody="预览与拍照时 ISP、CSI 与 sensor 同时工作，电流陡增。可通过降低预览分辨率、合理帧率、使用 sensor 低功耗待机模式在非预览间隙省电。多摄切换时关闭未用通路时钟。闪光灯与 PDAF 马达需按需上电。BSP 与 HAL 协同避免长时间持有高频 wakelock。">
+          <div class="node-label"><span class="dot"></span>Scene</div>
+          <div class="node-name">Camera</div>
+          <div class="node-desc">ISP 功耗 / sensor 低功耗模式</div>
+        </div>
+        <div class="node wide" data-mtitle="外设管理" data-mbody="WiFi/BT 在空闲时使用芯片自带省电模式与 USB autosuspend，关闭未用射频与 GPIO 拉电流。USB 外设在无流时进入 suspend，需注意主机控制器与 hub 的兼容性。定期审计 sysfs 默认 on 的设备，对可延迟初始化的外设做 deferred probe。异常唤醒需抓 irq 统计。">
+          <div class="node-label"><span class="dot"></span>Scene</div>
+          <div class="node-name">外设管理</div>
+          <div class="node-desc">WiFi / BT / USB autosuspend</div>
+        </div>
+        <div class="node wide" data-mtitle="Thermal" data-mbody="Thermal zone 与 policy 在温度超阈时限制 CPU/GPU 频率或关核，直接影响性能与用户体验。需在 DTM 策略中分配 thermal budget，避免相机等场景过早触顶。可结合模型预测与场景 hint 提前平滑降频。BSP 需提供可靠传感器校准与节流层级定义，防止误杀或欠保护。">
+          <div class="node-label"><span class="dot"></span>Scene</div>
+          <div class="node-name">Thermal</div>
+          <div class="node-desc">thermal budget / 降频策略</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>BSP 快稳省 技术知识图谱 · <span>快 · 稳 · 省</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

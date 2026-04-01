@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>存储技术知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px;white-space:pre-wrap}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">Knowledge Map</div>
+    <h1>存储技术知识图谱</h1>
+    <p class="subtitle">涵盖 eMMC、UFS、NVMe 与 Linux 块设备栈、BringUp 调试全链路<br>点击任意节点查看详细说明（每层节点均含扩展解读）</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">4</span><span class="label">主流存储形态</span></div>
+    <div class="stat"><span class="num">7</span><span class="label">Linux 存储栈层</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">UFS 协议分层</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">BringUp 步骤</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">存储技术全景</button>
+    <button type="button" class="tab-btn" role="tab">Linux 存储栈</button>
+    <button type="button" class="tab-btn" role="tab">UFS 架构详解</button>
+    <button type="button" class="tab-btn" role="tab">BringUp 流程</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">四大存储形态 · 全景对比</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="eMMC · 嵌入式多媒体卡" data-mbody="eMMC 将 NAND Flash 与 Flash 控制器集成在 BGA 封装内，通过 8bit 并行 MMC 总线与 SoC 的 eMMC Host（MMC 子系统）通信。典型速率 HS400 模式可达约 400MB/s 量级（视器件与布线而定）。应用场景：手机/平板主存储、物联网模组、工控板载存储。优势是 BOM 简单、生态成熟；瓶颈是并行总线与单队列，随机性能与高阶 UFS/NVMe 相比偏弱。驱动侧对应 mmc_host、mmc_card、块设备 mmcblk。">
+          <div class="node-label"><span class="dot"></span>Parallel</div>
+          <div class="node-name">eMMC</div>
+          <div class="node-desc">MMC 总线 · 集成控制器 · 移动嵌入式主存</div>
+          <div class="node-detail">~400MB/s 级 · mmcblk · HS200/HS400</div>
+        </div>
+        <div class="node compact" data-mtitle="UFS · 通用闪存存储" data-mbody="UFS 基于 MIPI M-PHY 物理层与 UniPro 链路层，SCSI 语义经 UTP（UFS Transport Protocol）传输，支持多队列命令与更低协议开销。UFS 3.x 双通道理论带宽可达数 GByte/s。应用场景：旗舰手机、汽车座舱存储。相比 eMMC 具有更高顺序/随机 IOPS、更低延迟。Linux 上由 UFSHCD 主机驱动加 scsi_device 暴露块设备（如 sda）。关键概念：LUN/LU、RPMB、bBoot、Gear/Lane。">
+          <div class="node-label"><span class="dot"></span>Serial SCSI</div>
+          <div class="node-name">UFS</div>
+          <div class="node-desc">UniPro + M-PHY · UTP · 高性能移动存储</div>
+          <div class="node-detail">多队列 · ufshcd · Gear 速率档</div>
+        </div>
+        <div class="node compact" data-mtitle="NVMe · 非易失内存主机控制器接口" data-mbody="NVMe 为 PCIe 上的寄存器级接口与提交/完成队列对（SQ/CQ）设计，原生支持 64K 队列、每队列深度可达 64K，极低延迟与高并发。应用场景：PC/服务器 SSD、部分平板/笔记本、嵌入式 PCIe。速率由 PCIe Gen 与 Lane 数决定。内核 nvme 驱动注册 nvme0n1 等命名空间块设备。NVMe-oF 将协议扩展到网络（RoCE/iWARP/TCP），用于数据中心解耦存储。">
+          <div class="node-label"><span class="dot"></span>PCIe</div>
+          <div class="node-name">NVMe</div>
+          <div class="node-desc">SQ/CQ · 命名空间 · 数据中心与高性能 SSD</div>
+          <div class="node-detail">极低延迟 · /dev/nvme0n1 · Fabrics</div>
+        </div>
+        <div class="node compact" data-mtitle="虚拟块设备 · loop/dm/zram" data-mbody="除物理 Flash 外，内核还提供 Loop（文件回环块设备）、Device Mapper（含 dm-verity、dm-crypt、LVM）、zram（压缩内存盘）等虚拟块设备。它们同样挂载在块层之上，用于 OTA 校验分区、全盘加密、内存换页优化等。理解虚拟块设备有助于分析 fstab、Android dynamic partition 与 initramfs 挂载链。">
+          <div class="node-label"><span class="dot"></span>Virtual</div>
+          <div class="node-name">虚拟块设备</div>
+          <div class="node-desc">loop · dm · zram · 加密与验证</div>
+          <div class="node-detail">losetup · dmsetup · verity</div>
+        </div>
+      </div>
+      <p class="flow-label">↓ 选型逻辑：协议 / 带宽 / 功耗 / BOM / 生态 ↓</p>
+      <div class="layer">
+        <div class="node" data-mtitle="Layer 1 · 协议与总线" data-mbody="存储选型的第一层是主机接口：MMC（eMMC）、UFS Host 加 M-PHY、PCIe Root Complex（NVMe）。总线决定了引脚数、PCB 难度、EMI 与最大理论带宽。BringUp 时需在 DTS/ACPI 中声明控制器节点、供电/时钟/复位、模式（如 HS400 / Gear4）。">
+          <div class="node-label"><span class="dot"></span>L1</div>
+          <div class="node-name">协议与总线</div>
+          <div class="node-desc">MMC · UFS · PCIe 选型</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Layer 2 · 介质与可靠性" data-mbody="第二层关注 NAND 类型（SLC/MLC/TLC/QLC）、ECC 强度、磨损均衡、坏块管理。文件系统与 FTL 协同影响寿命与掉电安全。调试中常见 read disturb、program fail，需结合厂商工具与内核日志分析。">
+          <div class="node-label"><span class="dot"></span>L2</div>
+          <div class="node-name">介质与可靠性</div>
+          <div class="node-desc">NAND · ECC · FTL · 寿命</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Layer 3 · 内核软件栈" data-mbody="第三层是 Linux 块设备路径：VFS 到 Page Cache、Block Layer、I/O 调度/MQ、协议核心（SCSI/MMC/NVMe）、主机控制器驱动。性能问题常在调度器、队列深度、合并与硬件队列映射上体现。">
+          <div class="node-label"><span class="dot"></span>L3</div>
+          <div class="node-name">内核软件栈</div>
+          <div class="node-desc">Block · MQ · 协议核心</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Layer 4 · 产品化与测试" data-mbody="第四层覆盖分区布局（GPT）、文件系统（ext4/f2fs）、加密、OTA、压测（fio/iostat）与长期稳定性。存储 BringUp 的验收通常包括顺序/随机带宽、延迟百分位、掉电/重启、高温老化。">
+          <div class="node-label"><span class="dot"></span>L4</div>
+          <div class="node-name">产品化与测试</div>
+          <div class="node-desc">分区 · fio · 稳定性</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>对比记忆：</strong>eMMC 并行、单队列；UFS 串行 SCSI、多队列与 M-PHY；NVMe PCIe 队列深度极大；虚拟块设备服务加密、校验与资源灵活组合。
+    </div>
+  </div>
+
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Linux 存储栈 · 自上而下</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="App / VFS" data-mbody="用户态通过系统调用（read/write/mmap）访问 VFS。VFS 抽象 inode/dentry，将请求路由到具体文件系统（ext4、f2fs 等）。存储性能分析常从应用 I/O 模式与 VFS 缓存命中开始。">
+          <div class="node-label"><span class="dot"></span>Layer 1</div>
+          <div class="node-name">App / VFS</div>
+          <div class="node-desc">系统调用 · inode · 文件系统入口</div>
+          <div class="node-detail">read · mmap · path lookup</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Page Cache" data-mbody="Page Cache 缓存文件页，回写（writeback）由内核 flusher 线程刷盘。观察 dirty 比例、drop_caches 行为对理解突发写入与 sync 延迟很重要。直接 I/O 可绕过 Page Cache（O_DIRECT）。">
+          <div class="node-label"><span class="dot"></span>Layer 2</div>
+          <div class="node-name">Page Cache</div>
+          <div class="node-desc">页缓存 · 回写 · 读写命中</div>
+          <div class="node-detail">writeback · /proc/meminfo</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Block Layer" data-mbody="Block 层将 BIO 转换为对底层 gendisk/request_queue 的请求。现代内核以 blk-mq 为中心，支持多队列与硬件队列映射，提升多核扩展性。块设备通过 major:minor 与 /dev/ 节点暴露。">
+          <div class="node-label"><span class="dot"></span>Layer 3</div>
+          <div class="node-name">Block Layer</div>
+          <div class="node-desc">BIO · gendisk · blk-mq</div>
+          <div class="node-detail">struct request_queue</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="I/O Scheduler" data-mbody="I/O 调度在 blk-mq 上与电梯算法、插入排序协同，常见 mq-deadline、bfq、none。NVMe/UFS 上常选 none 或低干预调度以降低延迟。调试时可对比 scheduler 切换前后的 iostat 延迟分布。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">I/O Scheduler</div>
+          <div class="node-desc">mq-deadline · bfq · none</div>
+          <div class="node-detail">/sys/block/*/queue/scheduler</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="SCSI / MMC Core" data-mbody="SCSI 核心服务 UFS、SATA、USB Mass Storage 等；MMC 核心服务 eMMC/SD。它们负责命令构造、错误处理、设备扫描与 sysfs 属性。上层看到的 /dev/sdX 或 mmcblk 在此层与主机驱动衔接。">
+          <div class="node-label"><span class="dot"></span>Layer 5</div>
+          <div class="node-name">SCSI / MMC Core</div>
+          <div class="node-desc">协议核心 · 枚举 · 命令路径</div>
+          <div class="node-detail">SCSI · mmc_core</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Host Controller Driver" data-mbody="主机控制器驱动直接与 SoC IP 对话：如 SDHCI-UHS、UFSHCD、NVMe PCI。实现队列提交、中断/DMA、链路电源管理。厂商常在此层加入 PHY 配置、时钟门控、异步重置逻辑。">
+          <div class="node-label"><span class="dot"></span>Layer 6</div>
+          <div class="node-name">Host Controller Driver</div>
+          <div class="node-desc">UFSHCD · SDHCI · NVMe 驱动</div>
+          <div class="node-detail">IRQ · DMA · runtime PM</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Flash Controller（介质侧）" data-mbody="介质侧 Flash 控制器执行 ECC、磨损均衡、坏块替换、FTL 映射。主机通过标准读写命令访问逻辑块；物理擦写由器件内部完成。SMART/健康度部分通过厂商扩展命令或 SCSI Log Page 获取。">
+          <div class="node-label"><span class="dot"></span>Layer 7</div>
+          <div class="node-name">Flash Controller</div>
+          <div class="node-desc">FTL · ECC · 内部并行通道</div>
+          <div class="node-detail">对主机透明 · LBA 映射</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>排障顺序：</strong>先确认块设备是否出现 → 再看 dmesg 控制器错误 → 然后 iostat/fio 区分软件栈瓶颈与硬件极限。</div>
+  </div>
+
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">UFS 协议栈 · 自顶向下</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:140px" data-mtitle="Application Layer" data-mbody="应用通过块设备节点（如 /dev/sda）与文件系统访问 UFS。ioctl、分区工具、厂商私有接口可触达 RPMB、FFU 等扩展能力。">
+          <div class="node-label"><span class="dot"></span>App</div>
+          <div class="node-name">Application</div>
+          <div class="node-desc">块设备 · FS</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:160px" data-mtitle="UFS Device Manager" data-mbody="设备管理器负责设备描述符、配置描述符、Query/Command 路由、电源模式与链路状态机协调。驱动中常见 UIC（UniPro 控制）命令配置链路层。">
+          <div class="node-label"><span class="dot"></span>Mgr</div>
+          <div class="node-name">Device Manager</div>
+          <div class="node-desc">描述符 · 电源 · UIC</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="UTP Layer" data-mbody="UTP（UFS Transport Protocol）承载 SCSI 命令与 UPIU 数据包，在主机与设备间建立命令事务。与 CQ/TCQ 相关的能力影响多队列性能。">
+          <div class="node-label"><span class="dot"></span>UTP</div>
+          <div class="node-name">UTP Layer</div>
+          <div class="node-desc">UPIU · SCSI</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="UniPro" data-mbody="UniPro 提供 L1.5/L2/L3 链路服务：流控、重传、电源管理。与 M-PHY 协同完成 Gear/Hibernate 等状态切换。">
+          <div class="node-label"><span class="dot"></span>UniPro</div>
+          <div class="node-name">UniPro</div>
+          <div class="node-desc">L2 · PA · 电源</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="M-PHY" data-mbody="M-PHY 为 MIPI 物理层，定义 HS/LP 模式、速率档（Gear）、Lane 数。硬件布线与信号完整性直接影响稳定最高 Gear。">
+          <div class="node-label"><span class="dot"></span>PHY</div>
+          <div class="node-name">M-PHY</div>
+          <div class="node-desc">Gear · Lane · HS/LP</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="Flash Media" data-mbody="NAND 阵列与内部 Flash 控制器完成编程/擦除/读取。LU（Logical Unit）将地址空间划分为用户 LU、启动 LU、RPMB 等。">
+          <div class="node-label"><span class="dot"></span>Media</div>
+          <div class="node-name">Flash Media</div>
+          <div class="node-desc">NAND · LU</div>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:20px">UFS 关键特性节点</div>
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="RPMB" data-mbody="RPMB（Replay Protected Memory Block）提供鉴权写入与计数器防重放，用于安全存储、支付、密钥绑定。用户态通常通过内核接口/TEE 访问，不可随意挂载为普通分区。">
+          <div class="node-label"><span class="dot"></span>Security</div>
+          <div class="node-name">RPMB</div>
+          <div class="node-desc">防重放 · 鉴权写</div>
+        </div>
+        <div class="node compact" data-mtitle="LU 分区" data-mbody="LU 类似 SCSI LUN，将 UFS 划分为多个逻辑单元，可独立格式化与加密。Boot LU 用于启动镜像；用户数据常放在 User LU。">
+          <div class="node-label"><span class="dot"></span>Layout</div>
+          <div class="node-name">LU 分区</div>
+          <div class="node-desc">Boot / User / 多 LU</div>
+        </div>
+        <div class="node compact" data-mtitle="Turbo Write" data-mbody="Turbo Write（SLC Cache）利用 SLC 模式区域吸收突发写入，再后台折叠到 TLC。表现为短时间极高顺序写，缓存满后速度回落到原生 TLC 速度。">
+          <div class="node-label"><span class="dot"></span>Perf</div>
+          <div class="node-name">Turbo Write</div>
+          <div class="node-desc">SLC 缓存 · 突发写</div>
+        </div>
+        <div class="node compact" data-mtitle="HPB" data-mbody="HPB（Host Performance Booster）将热点 L2P 映射缓存在主机 DRAM，减少随机读时设备侧映射查询延迟。需主机与设备双端支持 UFS 规范中的 HPB 扩展。">
+          <div class="node-label"><span class="dot"></span>Host Hint</div>
+          <div class="node-name">HPB</div>
+          <div class="node-desc">主机侧映射缓存</div>
+        </div>
+      </div>
+    </div>
+    <div class="relate">UFS 调试常查：<strong>dmesg ufshcd</strong> · <strong>sysfs host</strong> · <strong>链路 Gear</strong> 是否与 PCB 能力匹配</div>
+  </div>
+
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">存储 BringUp · 六步闭环</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 1 · 硬件确认" data-mbody="核对原理图与数据线/供电/复位连接；确认器件型号、Ball Map、UFS 通道数；目检焊接与阻抗控制。上电前测量各路电压序是否符合 datasheet。">
+          <div class="node-label"><span class="dot"></span>Step 1</div>
+          <div class="node-name">硬件确认</div>
+          <div class="node-desc">供电 · 复位 · 通道 · 焊接</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 2 · DTS / 时钟" data-mbody="在设备树填写控制器 compatible、reg/中断、clocks/resets、phy 句柄；对齐 Kernel defconfig 打开 UFS/MMC/NVMe 与 PHY 驱动。启动日志应出现 probe success 与链路训练完成信息。">
+          <div class="node-label"><span class="dot"></span>Step 2</div>
+          <div class="node-name">DTS 与 时钟</div>
+          <div class="node-desc">clock · reset · phy · defconfig</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 3 · 驱动适配" data-mbody="厂商 SoC 常在 ufshcd_pltfrm 或 mmc host 上扩展调压调频、片内 PHY 校准、err handler。对比参考板 dtsi，检查 GPIO CD/WP、regulator 名称、bus width 等细节。">
+          <div class="node-label"><span class="dot"></span>Step 3</div>
+          <div class="node-name">驱动适配</div>
+          <div class="node-desc">平台代码 · PHY · err handler</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 4 · 分区与格式化" data-mbody="使用 GPT 规划 boot/vendor/data 等分区；fastboot/flasher 或 Linux 下 parted/sgdisk 写入分区表。选择 ext4/f2fs，注意 sector size 与 erase block 对齐（分区起始对齐 1MB 为常用经验）。">
+          <div class="node-label"><span class="dot"></span>Step 4</div>
+          <div class="node-name">分区与格式化</div>
+          <div class="node-desc">GPT · ext4/f2fs · 对齐</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 5 · 性能测试" data-mbody="使用 fio 覆盖顺序/随机、队列深度、块大小；iostat 观察 %util await。对比 Gear/Lane 与理论带宽；记录热节流前后曲线。UFS 可结合厂商工具理解写放大。">
+          <div class="node-label"><span class="dot"></span>Step 5</div>
+          <div class="node-name">性能测试</div>
+          <div class="node-desc">fio · iostat · QD</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Step 6 · 稳定性" data-mbody="执行长时间读写、随机重启、掉电（power loss test）、高温老化。关注 dmesg 是否出现 CE/UE、link recovery 风暴。必要时抓取 tracepoint block 与主机控制器寄存器 dump。">
+          <div class="node-label"><span class="dot"></span>Step 6</div>
+          <div class="node-name">稳定性验证</div>
+          <div class="node-desc">掉电 · 重启 · 老化</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>建议：</strong>每步产出可重复脚本与日志归档，便于量产与后续回归对比。</div>
+  </div>
+
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · UFS 驱动骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="ufs_hba_variant_ops" data-mbody="UFS Host Controller 驱动通过 ufs_hba_variant_ops 定义平台特定操作。init 回调完成时钟/电源初始化，link_startup_notify 在链路建立前后配置 PHY 参数，pwr_change_notify 在功耗模式切换时调整总线带宽。">
+          <div class="node-label"><span class="dot"></span>Variant</div>
+          <div class="node-name">ufs_hba_variant_ops</div>
+          <div class="node-desc">平台特定 init/exit, link_startup, pwr_change</div>
+        </div>
+        <div class="node compact" data-mtitle="时钟与电源管理" data-mbody="UFS 驱动管理多路时钟（ref_clk、phy_clk、unipro_clk）和电源轨（VCCQ/VCCQ2/VCC）。ufshcd_setup_clocks 在性能模式切换时调整频率。Hibern8 是 UFS 链路级省电模式，通过 ufshcd_uic_hibern8_enter/exit 进出。">
+          <div class="node-label"><span class="dot"></span>Clk/PM</div>
+          <div class="node-name">时钟与电源管理</div>
+          <div class="node-desc">ufshcd_setup_clocks, regulator 管理, Hibern8</div>
+        </div>
+        <div class="node compact" data-mtitle="性能模式切换" data-mbody="UFS 支持 PWM 低速和 HS 高速两种模式，HS 模式下通过 Gear（G1-G5）和 Rate（A/B）控制速率。pwr_change_notify 回调中配置目标速率参数。ufshcd_config_pwr_mode 下发 UIC 命令完成切换。">
+          <div class="node-label"><span class="dot"></span>PwrMode</div>
+          <div class="node-name">性能模式切换</div>
+          <div class="node-desc">Gear/Rate/Lane 配置, HS vs PWM mode</div>
+        </div>
+        <div class="node compact" data-mtitle="错误处理与恢复" data-mbody="UFS 错误处理包括自动链路恢复、host reset 和 device reset。ufshcd_err_handler 在检测到 UIC 错误、传输超时或 fatal error 时被调度，按严重程度逐级执行恢复策略。中断处理中区分 transfer、UIC 和 fatal 三类错误。">
+          <div class="node-label"><span class="dot"></span>Err/Recovery</div>
+          <div class="node-name">错误处理与恢复</div>
+          <div class="node-desc">error handler, host reset, device reset</div>
+        </div>
+      </div>
+      <div class="info-banner">
+        <strong>模板文件：</strong><code>storage/03-UFS/04-ufs_driver_template.c</code>
+      </div>
+    </div>
+
+    <div class="section-title">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="UFS 初始化失败" data-mbody="【现象】ufshcd probe 失败或 link startup error。【排查】PHY 配置 / 时钟 / Unipro / M-PHY。">
+          <div class="node-label"><span class="dot"></span>Init</div>
+          <div class="node-name">UFS 初始化失败</div>
+          <div class="node-desc">现象：ufshcd probe 失败或 link startup error。排查：PHY 配置/时钟/Unipro/MPHY</div>
+        </div>
+        <div class="node compact" data-mtitle="读写性能差" data-mbody="【现象】fio 测试 IOPS/带宽低于预期。【排查】Gear 模式 / Turbo Write / HPB / IO scheduler。">
+          <div class="node-label"><span class="dot"></span>Perf</div>
+          <div class="node-name">读写性能差</div>
+          <div class="node-desc">现象：fio 测试 IOPS/带宽低于预期。排查：Gear 模式/Turbo Write/HPB/IO scheduler</div>
+        </div>
+        <div class="node compact" data-mtitle="eMMC 不识别" data-mbody="【现象】mmc0 设备不出现。【排查】CLK/CMD/DAT pinctrl / 电压 / HS400 tuning。">
+          <div class="node-label"><span class="dot"></span>eMMC</div>
+          <div class="node-name">eMMC 不识别</div>
+          <div class="node-desc">现象：mmc0 设备不出现。排查：CLK/CMD/DAT pinctrl/电压/HS400 tuning</div>
+        </div>
+        <div class="node compact" data-mtitle="IO 错误" data-mbody="【现象】读写报错 I/O error。【排查】CRC 错误 / 坏块 / ECC 失败 / 温度过高。">
+          <div class="node-label"><span class="dot"></span>I/O</div>
+          <div class="node-name">IO 错误</div>
+          <div class="node-desc">现象：读写报错 I/O error。排查：CRC 错误/坏块/ECC 失败/温度过高</div>
+        </div>
+        <div class="node compact" data-mtitle="分区异常" data-mbody="【现象】LU 分区大小不对或 RPMB 不可用。【排查】UFS 描述符配置 / wlun / bkops。">
+          <div class="node-label"><span class="dot"></span>Partition</div>
+          <div class="node-name">分区异常</div>
+          <div class="node-desc">现象：LU 分区大小不对或 RPMB 不可用。排查：UFS 描述符配置/wlun/bkops</div>
+        </div>
+        <div class="node compact" data-mtitle="Suspend 后存储异常" data-mbody="【现象】resume 后 IO 超时。【排查】Hibern8 恢复 / 链路重建 / 时钟使能序列。">
+          <div class="node-label"><span class="dot"></span>PM</div>
+          <div class="node-name">Suspend 后存储异常</div>
+          <div class="node-desc">现象：resume 后 IO 超时。排查：Hibern8 恢复/链路重建/时钟使能序列</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">关键调试工具</div>
+    <div class="content-card">
+      <div class="tip-card" style="margin-top:0">lsblk/blkid（块设备信息）· fio（IO 性能测试）· blktrace/blkparse（IO 追踪）· <code>/sys/class/scsi_host/hostX/</code> · <code>/sys/block/sdX/queue/</code> · <code>dmesg | grep ufshcd/mmc</code> · ufs-utils</div>
+    </div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">存储 快稳省 · 摘要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · 存储吞吐与延迟" data-mbody="UFS HS-G4/G5 等高速模式与 Gear/Lane 配置；块层 I/O scheduler（mq-deadline/none 等）与队列深度调优；Read-ahead 与预读策略；器件侧 Turbo Write/SLC 缓存配置以吸收突发写。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快</div>
+          <div class="node-desc">UFS HS-G4/G5、IO scheduler 调优、Read-ahead</div>
+          <div class="node-detail">Turbo Write 配置 · blk-mq · Gear</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · 存储可靠与恢复" data-mbody="IO 错误路径：重试、复位与 SCSI/MMC 错误处理；UFS 链路异常时的重建与 ufshcd 恢复；长时间读写超时与队列停滞排查；RPMB 鉴权写与安全存储路径可靠性验证。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳</div>
+          <div class="node-desc">IO 错误恢复、UFS 链路重建</div>
+          <div class="node-detail">长时间读写无超时 · RPMB 安全存储可靠性</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · 存储低功耗" data-mbody="UFS Hibern8 低功耗链路进出策略；eMMC sleep 命令与主机省电协作；IO idle 时 runtime PM 与自动挂起；Clock gate 与 auto-bkops 减少后台与漏电。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省</div>
+          <div class="node-desc">UFS Hibern8、eMMC sleep、IO idle 挂起</div>
+          <div class="node-detail">Clock gate · auto-bkops</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>延伸阅读：</strong>详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>存储技术知识图谱 · <span>eMMC · UFS · NVMe · Linux Block · BringUp</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio 驱动知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Noto Sans SC',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.6;
+  min-height:100vh;
+  position:relative;
+}
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -15%, rgba(255,107,157,.2), transparent 52%),
+    radial-gradient(ellipse 55% 45% at 100% 105%, rgba(192,132,252,.14), transparent 48%),
+    radial-gradient(ellipse 50% 35% at 0% 100%, rgba(255,107,157,.12), transparent 42%);
+}
+.page{max-width:1100px;margin:0 auto;padding:28px 18px 48px}
+.site-header{text-align:center;margin-bottom:28px}
+.badge{
+  display:inline-block;padding:7px 16px;border-radius:999px;
+  font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;letter-spacing:.22em;
+  background:linear-gradient(135deg,var(--pink-deep),var(--pink));
+  color:var(--white);margin-bottom:14px;
+  box-shadow:0 4px 24px var(--pink-glow);
+}
+.hero-title{
+  font-family:'Orbitron',sans-serif;font-weight:900;
+  font-size:clamp(1.55rem,4.8vw,2.45rem);letter-spacing:.04em;line-height:1.15;margin-bottom:12px;
+  background:linear-gradient(120deg,var(--pink-light),var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.subtitle{color:var(--dim);font-size:.95rem;max-width:640px;margin:0 auto;font-weight:400}
+.stats-bar{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px;
+}
+@media(max-width:900px){.stats-bar{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){.stats-bar{grid-template-columns:repeat(2,1fr)}}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:16px 12px;text-align:center;transition:transform .25s ease,border-color .25s;
+}
+.stat-card:hover{transform:translateY(-2px);border-color:rgba(255,107,157,.35)}
+.stat-num{
+  font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(1.45rem,4vw,2rem);
+  color:var(--pink-light);line-height:1.2;margin-bottom:4px;
+}
+.stat-label{font-size:12px;color:var(--dim)}
+.tab-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:22px}
+.tab-btn{
+  font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;letter-spacing:.06em;
+  padding:11px 22px;border-radius:999px;cursor:pointer;transition:all .28s ease;
+  background:var(--surface2);color:var(--dim);border:1px solid var(--border);
+}
+.tab-btn:hover{color:var(--text);border-color:rgba(255,107,157,.35);box-shadow:0 0 16px rgba(255,107,157,.12)}
+.tab-btn.active{
+  background:linear-gradient(135deg,var(--pink-deep),var(--pink));
+  color:var(--white);border-color:transparent;
+  box-shadow:0 6px 28px var(--pink-glow);
+}
+.tab-panel{display:none;animation:fadePanel .35s ease}
+.tab-panel.active{display:block}
+@keyframes fadePanel{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.section-title{
+  font-family:'Orbitron',sans-serif;font-weight:700;font-size:clamp(1rem,2.4vw,1.2rem);
+  color:var(--text);margin-bottom:16px;padding-left:14px;border-left:4px solid var(--pink);
+  letter-spacing:.04em;
+}
+.content-card{
+  position:relative;background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:22px 20px 24px;margin-bottom:16px;
+}
+.content-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,var(--pink-deep),var(--pink),var(--accent),var(--accent2));
+}
+.info-banner{
+  padding:14px 18px;border-radius:12px;margin-bottom:20px;
+  background:linear-gradient(135deg,rgba(255,107,157,.16),rgba(192,132,252,.1));
+  border:1px solid var(--border);font-size:14px;line-height:1.7;color:var(--text);
+}
+.tip-card{
+  margin-top:18px;padding:16px 18px 18px 20px;background:var(--surface2);
+  border-radius:0 14px 14px 0;border-left:3px solid var(--pink);position:relative;
+}
+.tip-label{
+  font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;letter-spacing:.2em;
+  color:var(--pink);margin-bottom:8px;display:block;
+}
+.tip-card p{color:var(--dim);font-size:14px;line-height:1.75}
+.arrow-down{
+  width:2px;height:36px;margin:6px auto;background:linear-gradient(180deg,var(--pink-deep),var(--pink),var(--accent));
+  border-radius:1px;opacity:.9;flex-shrink:0;
+}
+.flow-row{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:10px;margin:14px 0;
+}
+.arrow-h{
+  flex:1 1 28px;max-width:48px;min-width:20px;height:2px;align-self:center;
+  background:linear-gradient(90deg,var(--pink-deep),var(--pink),var(--accent2));
+  border-radius:1px;opacity:.9;
+}
+.node-stack{display:flex;flex-direction:column;align-items:center;gap:0;max-width:520px;margin:0 auto}
+.node{
+  width:100%;max-width:520px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:14px;padding:16px 18px;cursor:pointer;transition:transform .28s ease,border-color .28s,box-shadow .28s;
+}
+.node:hover{
+  transform:translateY(-3px);border-color:rgba(255,107,157,.55);
+  box-shadow:0 10px 36px var(--pink-glow),0 0 0 1px rgba(255,107,157,.15);
+}
+.node-label{
+  font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:.12em;
+  color:var(--pink-light);display:flex;align-items:center;gap:8px;margin-bottom:8px;text-transform:uppercase;
+}
+@keyframes dotPulse{
+  0%,100%{opacity:.65;transform:scale(1)}
+  50%{opacity:1;transform:scale(1.2)}
+}
+.dot{
+  width:8px;height:8px;border-radius:50%;background:var(--pink);
+  box-shadow:0 0 10px var(--pink-glow);flex-shrink:0;animation:dotPulse 2.2s ease-in-out infinite;
+}
+.node-name{font-size:1.15rem;font-weight:700;color:var(--text);margin-bottom:6px}
+.node-desc{font-size:13px;color:var(--dim);margin-bottom:10px;line-height:1.55}
+.node-detail{font-size:12.5px;color:var(--text);line-height:1.65;opacity:.92}
+.node-detail code{
+  font-family:ui-monospace,Consolas,monospace;font-size:11.5px;
+  background:rgba(255,107,157,.14);padding:2px 7px;border-radius:5px;color:var(--accent);
+}
+.node-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+}
+@media(max-width:900px){.node-grid{grid-template-columns:1fr}}
+.node-grid .node{max-width:none}
+.flow-row .node{flex:1 1 140px;max-width:200px;width:auto}
+.flow-title{font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:.14em;color:var(--pink);margin:18px 0 8px;text-align:center}
+.relate{text-align:center;font-size:13.5px;color:var(--dim);line-height:1.75;margin-top:18px;padding:0 8px}
+.relate strong{color:var(--pink-light);font-weight:600}
+.site-footer{
+  text-align:center;margin-top:36px;padding-top:22px;border-top:1px solid var(--border);
+  font-size:13px;color:var(--dim);
+}
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(13,10,20,.82);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;z-index:2000;padding:20px;
+}
+.modal-overlay.active{display:flex}
+.modal-card{
+  position:relative;background:var(--surface);border:1px solid rgba(255,107,157,.35);
+  border-radius:16px;padding:26px 28px 24px;max-width:520px;width:100%;
+  box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 40px var(--pink-glow);
+}
+.modal-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,var(--pink-deep),var(--pink),var(--accent));
+}
+.modal-title{font-family:'Orbitron',sans-serif;font-size:1.25rem;color:var(--pink-light);margin-bottom:14px;padding-right:36px}
+.modal-body{color:var(--text);font-size:15px;line-height:1.75;white-space:pre-wrap}
+.modal-close{
+  position:absolute;top:14px;right:16px;width:36px;height:36px;border:0;background:transparent;
+  color:var(--dim);font-size:26px;line-height:1;cursor:pointer;border-radius:8px;transition:color .2s,background .2s;
+}
+.modal-close:hover{color:var(--pink);background:rgba(255,107,157,.1)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="site-header">
+    <span class="badge">KNOWLEDGE MAP</span>
+    <h1 class="hero-title">Audio 驱动知识图谱</h1>
+    <p class="subtitle">涵盖 ALSA/ASoC 架构、Codec 驱动、DAPM 电源管理与音频 BringUp 全链路</p>
+  </header>
+
+  <div class="stats-bar" aria-label="核心统计">
+    <div class="stat-card"><div class="stat-num">7</div><div class="stat-label">系统层次</div></div>
+    <div class="stat-card"><div class="stat-num">3</div><div class="stat-label">ASoC 组件</div></div>
+    <div class="stat-card"><div class="stat-num">12+</div><div class="stat-label">DAPM Widget 类型</div></div>
+    <div class="stat-card"><div class="stat-num">6</div><div class="stat-label">BringUp 步骤</div></div>
+    <div class="stat-card"><div class="stat-num">5</div><div class="stat-label">知识分区</div></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist" aria-label="知识分区">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true">系统架构</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false">ASoC 三层</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false">DAPM 路径</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false">BringUp 流程</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false">快稳省</button>
+  </nav>
+
+  <!-- Tab 1 -->
+  <div class="tab-panel active" role="tabpanel">
+    <h2 class="section-title">系统架构 · 七层分层</h2>
+    <div class="content-card">
+      <div class="info-banner">数据流向：App → AudioServer → ALSA 用户态 → ALSA Core → ASoC → I2S/TDM/PDM → Codec/Speaker/MIC。控制流：Mixer 与 Kcontrol 自用户态贯穿至 Codec 寄存器，与 PCM 数据流并行协作。</div>
+      <div class="node-stack">
+        <div class="node" data-mtitle="App 应用层" data-mbody="应用层承载本地播放、流媒体、VoIP 与游戏音效等场景。Android 通过 Framework 调用 AudioTrack、AudioRecord 经 JNI 进入 Native；嵌入式 Linux 常用 aplay、arecord 或基于 alsa-lib 的自研程序。该层以采样率、声道与 buffer 大小为抽象，不直接操作 DMA 或寄存器，依赖下层服务完成路由与格式协商。">
+          <div class="node-label"><span class="dot"></span>L1 · App</div>
+          <div class="node-name">App 应用层</div>
+          <div class="node-desc">音频应用、多媒体播放器、通话场景入口</div>
+          <div class="node-detail">Android <code>AudioTrack</code>/<code>AudioRecord</code>；Linux <code>aplay</code>/<code>arecord</code></div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="AudioServer" data-mbody="Android 上 AudioFlinger 负责混音、Track 管理与 HAL 回调，AudioPolicy 决定设备路由与策略表；Linux 桌面与嵌入式常见 PulseAudio、PipeWire 做会话混音、重采样与蓝牙/USB 切换。该层将多客户端 PCM 合流并选择输出设备，再向下调用 ALSA 打开 PCM 或兼容层设备节点。">
+          <div class="node-label"><span class="dot"></span>L2 · Server</div>
+          <div class="node-name">AudioServer</div>
+          <div class="node-desc">系统音频服务与策略中枢</div>
+          <div class="node-detail">Android <code>AudioFlinger</code>/<code>AudioPolicy</code>；<code>PulseAudio</code>/<code>PipeWire</code></div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="ALSA 用户态" data-mbody="alsa-lib 封装 PCM、Mixer、CTL 与异步事件；tinyalsa 提供 tinymix、tinyplay、tinycap 等轻量工具。用户态通过 /dev/snd/pcm*、control* 与内核交互，设置音量控件、格式与 period/buffer。该层是应用与内核 ALSA 子系统之间的稳定 ABI 边界，错误配置常表现为打不开设备或 EINVAL 格式。">
+          <div class="node-label"><span class="dot"></span>L3 · Userspace</div>
+          <div class="node-name">ALSA 用户态</div>
+          <div class="node-desc">tinyalsa / alsa-lib，设备节点与 API</div>
+          <div class="node-detail"><code>PCM</code> / <code>Mixer</code> / <code>CTL</code> 设备节点</div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="ALSA Core" data-mbody="内核 ALSA 核心管理声卡生命周期、PCM 子设备、控制元素与 proc/asound 信息。snd_card 聚合多个逻辑设备；snd_pcm 负责运行时参数与 mmap/IOCTL；snd_ctl 暴露控件到用户态。ASoC 在 Core 之上扩展 SoC 专用 DAI、DAPM 与组件绑定，仍复用 ALSA 用户可见的 PCM/CTL 模型。">
+          <div class="node-label"><span class="dot"></span>L4 · Core</div>
+          <div class="node-name">ALSA Core</div>
+          <div class="node-desc">内核 ALSA 子系统骨架</div>
+          <div class="node-detail"><code>snd_card</code> / <code>snd_pcm</code> / <code>snd_ctl</code></div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="ASoC 框架" data-mbody="ALSA SoC 将音频栈拆为 Machine、Platform、Codec 三类驱动，通过 dai_link 把 CPU DAI 与 Codec DAI 绑成一条物理链路。Platform 提供 DMA 与 CPU 侧接口；Codec 描述芯片通路；Machine 描述板级连接、时钟主从与 GPIO。该层是嵌入式音频 BringUp 的核心，决定声卡能否成功注册与播放。">
+          <div class="node-label"><span class="dot"></span>L5 · ASoC</div>
+          <div class="node-name">ASoC 框架</div>
+          <div class="node-desc">Machine / Platform / Codec 与 dai_link</div>
+          <div class="node-detail"><code>snd_soc_card</code> · <code>dai_link</code> 绑定数字音频接口</div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="I2S / TDM / PDM" data-mbody="数字音频接口负责位时钟 BCLK、帧同步 LRCK/WS 与串行数据线 SD。I2S 为立体声主流；TDM 在一帧内时分多路用于多麦阵列或多通道输出；PDM 常用于数字麦克风高频比特流。驱动需正确配置主从时钟、数据边沿与 slot 宽度，否则会出现无声、噪声或左右声道错位。">
+          <div class="node-label"><span class="dot"></span>L6 · DAI</div>
+          <div class="node-name">I2S / TDM / PDM</div>
+          <div class="node-desc">数字音频接口、时钟与数据线</div>
+          <div class="node-detail"><code>BCLK</code> · <code>LRCK</code> · <code>SD</code> 与 <code>snd_soc_dai_ops</code></div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="Codec / Speaker / MIC" data-mbody="Codec 芯片集成 DAC、ADC、混音与偏置电路，通过 I2C/SPI 配置寄存器；扬声器与耳机由外部功放或 Codec 内集成功放驱动；麦克风可为模拟 ECM/MEMS 或 PDM 数字麦。硬件层还涉及电源时序、POP 抑制与检测插拔的 GPIO，是音质与可靠性的最终物理载体。">
+          <div class="node-label"><span class="dot"></span>L7 · HW</div>
+          <div class="node-name">Codec 芯片 / Speaker / MIC</div>
+          <div class="node-desc">DAC/ADC、扬声器、麦克风硬件</div>
+          <div class="node-detail"><code>regmap</code> · <code>DAPM</code> widget 与模拟前端</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2 -->
+  <div class="tab-panel" role="tabpanel">
+    <h2 class="section-title">ASoC 三层架构</h2>
+    <div class="content-card">
+      <div class="info-banner">Machine 驱动在 <code>snd_soc_card</code> 中声明 <code>struct snd_soc_dai_link</code>，指定 CPU DAI 名称与 Codec DAI 名称、平台名与 codec 名，完成 Platform 与 Codec 的拓扑连接；时钟主从、帧长与格式在 dai_link 或 set_sysclk 回调中协商一致后，整条链路才能开始 PCM 传输。</div>
+      <div class="node-grid">
+        <div class="node" data-mtitle="Machine Driver" data-mbody="Machine 驱动面向具体硬件板，注册 snd_soc_card 并填充 dai_link 数组，把 Platform 驱动暴露的 CPU DAI 与 Codec 驱动的 Codec DAI 绑定到同一条物理链路。常在此配置 MCLK/BCLK 主从、GPIO 耳机检测、偏置时序与 DAI 格式默认值。典型 API 包括 devm_snd_soc_register_card、snd_soc_of_parse_card_name，结构体 snd_soc_card 与 snd_soc_dai_link 是 BringUp 调试的重点。">
+          <div class="node-label"><span class="dot"></span>Machine</div>
+          <div class="node-name">Machine Driver</div>
+          <div class="node-desc">板级 glue，绑定 Platform 与 Codec</div>
+          <div class="node-detail"><code>snd_soc_card</code> · <code>dai_link</code> · 时钟与链路配置</div>
+        </div>
+        <div class="node" data-mtitle="Platform Driver" data-mbody="Platform 驱动描述 SoC 侧音频控制器：注册 CPU DAI（I2S/PCM/TDM/PDM），实现 snd_soc_dai_ops 中的 startup/shutdown、hw_params、set_fmt、set_sysclk 等，并绑定 DMA 引擎完成 PCM 缓冲与周期中断。常见结构体包括 snd_soc_pcm_runtime、snd_dmaengine_dai_dma_data。该层决定 FIFO 深度、burst 与缓存对齐，直接影响 underrun 与延迟。">
+          <div class="node-label"><span class="dot"></span>Platform</div>
+          <div class="node-name">Platform Driver</div>
+          <div class="node-desc">CPU 侧 DAI、DMA、DAI 操作集</div>
+          <div class="node-detail"><code>snd_soc_dai_ops</code> · DMA 引擎 · <code>hw_params</code></div>
+        </div>
+        <div class="node" data-mtitle="Codec Driver" data-mbody="Codec 驱动描述外部芯片或 SoC 内置音频模块：通过 regmap 抽象 I2C/SPI 寄存器访问，注册 snd_soc_codec_driver 与 snd_soc_dai_driver，定义 mixers、muxes、ADC/DAC 等 DAPM widget 及 snd_soc_dapm_route 路由表，并导出 Kcontrol 与用户可见控件。文件常包含 *_codec.c、*_dai.c，与芯片手册中的 power-down 位和通路开关一一对应。">
+          <div class="node-label"><span class="dot"></span>Codec</div>
+          <div class="node-name">Codec Driver</div>
+          <div class="node-desc">寄存器映射、DAPM、Kcontrol</div>
+          <div class="node-detail"><code>regmap</code> I2C/SPI · <code>snd_soc_dapm_widget</code> / routes</div>
+        </div>
+      </div>
+      <p class="relate">三者关系：<strong>Machine</strong> 持有整张声卡拓扑，通过 <strong>dai_link</strong> 将 <strong>Platform</strong> 的 CPU DAI 与 <strong>Codec</strong> 的 Codec DAI 连成一体；<strong>Platform</strong> 负责数据搬运与时钟整形，<strong>Codec</strong> 负责模拟通路、电源域与 DAPM 图；换板改 Machine，换片改 Codec，换 SoC 改 Platform。</p>
+    </div>
+  </div>
+
+  <!-- Tab 3 -->
+  <div class="tab-panel" role="tabpanel">
+    <h2 class="section-title">DAPM 典型通路</h2>
+    <div class="content-card">
+      <div class="info-banner">DAPM（Dynamic Audio Power Management）根据 <code>snd_soc_dapm_widget</code> 之间的连接关系与当前路径是否“有效”，自动打开必经节点电源并关闭无关模块，从而在音质与功耗之间取得平衡；播放与录音路径在图中通常从 <code>snd_soc_dapm_dai_in/out</code> 或 PCM widget 出发，经 mixer/mux 走向 DAC/ADC。</div>
+      <p class="flow-title">PLAYBACK PATH</p>
+      <div class="flow-row">
+        <div class="node" data-mtitle="PCM Playback" data-mbody="PCM Playback 类 widget 表示自 CPU 到达 Codec 的数字播放流入口，常与 CPU DAI 或 AIF 相连。当用户态打开播放流且路由有效时，DAPM 将该节点标记为活跃，并沿边传播电源需求至 DAC 与输出级。对应控件可能关联 format、mute 或 stream 开关，是播放路径电源链的起点。">
+          <div class="node-label"><span class="dot"></span>Endpoint</div>
+          <div class="node-name">PCM Playback</div>
+          <div class="node-desc">数字播放流进入 Codec 图</div>
+          <div class="node-detail">类型常对应 <code>snd_soc_dapm_dai_in</code> / AIF</div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="DAC" data-mbody="DAC widget 表示数模转换模块。DAPM 将其建模为供应节点，只有当前级数字路径与 mixer 选择有效时才上电。驱动需在 snd_soc_dapm_widget 中正确设置 sname 与电源回调，避免与 mute 控件竞争导致爆音或残留直流。">
+          <div class="node-label"><span class="dot"></span>DAC</div>
+          <div class="node-name">DAC</div>
+          <div class="node-desc">数字 PCM 转模拟信号</div>
+          <div class="node-detail"><code>snd_soc_dapm_dac</code> 类 widget</div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="Output Mixer" data-mbody="Output Mixer 将多路音源（如语音、提示音、媒体）按路由相加或选择。DAPM 中 mixer/mux widget 决定哪些输入边有效；无效支路可断电。Kcontrol 与 DAPM 事件联动，amixer 切换通路会触发路径重算与 pop 抑制序列。">
+          <div class="node-label"><span class="dot"></span>Mixer</div>
+          <div class="node-name">Output Mixer</div>
+          <div class="node-desc">多路混音与输出路由选择</div>
+          <div class="node-detail"><code>snd_soc_dapm_mixer</code> / <code>mux</code></div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="HP Amp" data-mbody="耳机放大器 widget 表示输出驱动级，常带 mute、增益与检测。DAPM 在耳机插入且路径有效时才保持上电；拔插与休眠需配合 delayed_work 或寄存器序列抑制 POP。部分芯片将 HP Amp 与 Lineout 分为独立 widget 以细粒度省电。">
+          <div class="node-label"><span class="dot"></span>Amp</div>
+          <div class="node-name">HP Amp</div>
+          <div class="node-desc">耳机驱动与输出使能</div>
+          <div class="node-detail"><code>snd_soc_dapm_out_drv</code> 等</div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="Headphone" data-mbody="Headphone 端点 widget 表示物理耳机输出连接器，可与 jack detect 事件关联。DAPM 将其作为 sink，路径完整时从 PCM 到耳机形成 complete path；策略层切换扬声器与耳机时，会改变 mux 选择并触发新旧路径的电源迁移。">
+          <div class="node-label"><span class="dot"></span>Sink</div>
+          <div class="node-name">Headphone</div>
+          <div class="node-desc">耳机换能器输出端点</div>
+          <div class="node-detail"><code>snd_soc_dapm_hp</code> / endpoint</div>
+        </div>
+      </div>
+      <p class="flow-title">CAPTURE PATH</p>
+      <div class="flow-row">
+        <div class="node" data-mtitle="Microphone" data-mbody="Microphone 端点表示模拟或数字麦克风输入起点。DAPM 从该节点向 ADC 方向建立捕获路径；多麦场景可用 mux 选择不同 MIC。偏置与 ESL 电容放电顺序影响启动噪声，常与 Mic Bias widget 成对配置。">
+          <div class="node-label"><span class="dot"></span>Source</div>
+          <div class="node-name">Microphone</div>
+          <div class="node-desc">拾音器模拟/数字入口</div>
+          <div class="node-detail"><code>snd_soc_dapm_mic</code> / PDM in</div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="Mic Bias" data-mbody="Mic Bias widget 为 ECM 等麦克风提供偏置电压。DAPM 仅在捕获路径有效且需要偏置时上电，避免长期漏电。寄存器位与 widget 电源回调需与芯片手册一致，否则会出现录音底噪大或无法拾音。">
+          <div class="node-label"><span class="dot"></span>Bias</div>
+          <div class="node-name">Mic Bias</div>
+          <div class="node-desc">麦克风偏置电源域</div>
+          <div class="node-detail"><code>snd_soc_dapm_micbias</code></div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="PGA" data-mbody="PGA（可编程增益放大器）widget 调节模拟增益台阶。DAPM 将其置于 MIC 与 ADC 之间；增益过大易削波，过小降低 SNR。常与 Kcontrol 联动，并在 hw_params 或路由变化时同步寄存器。">
+          <div class="node-label"><span class="dot"></span>Gain</div>
+          <div class="node-name">PGA</div>
+          <div class="node-desc">模拟前端可编程增益</div>
+          <div class="node-detail"><code>snd_soc_dapm_pga</code></div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="ADC" data-mbody="ADC widget 将模拟信号数字化并送入 PCM Capture 链路。DAPM 在录音打开且输入路由有效时保持上电；与 DAC 对称，需注意时钟与 MCLK 在捕获方向的同样约束。">
+          <div class="node-label"><span class="dot"></span>ADC</div>
+          <div class="node-name">ADC</div>
+          <div class="node-desc">模拟转数字供 CPU 读取</div>
+          <div class="node-detail"><code>snd_soc_dapm_adc</code></div>
+        </div>
+        <div class="arrow-h" aria-hidden="true"></div>
+        <div class="node" data-mtitle="PCM Capture" data-mbody="PCM Capture widget 表示数字音频流离开 Codec 进入 CPU DAI 的端点。整条捕获路径连通时，DAPM 保证从 MIC 到该节点的 widget 链处于 powered 状态；用户态 arecord 停止后路径失效，相关模块按依赖关系依次断电。">
+          <div class="node-label"><span class="dot"></span>Endpoint</div>
+          <div class="node-name">PCM Capture</div>
+          <div class="node-desc">数字录音流送出 Codec</div>
+          <div class="node-detail"><code>snd_soc_dapm_dai_out</code> / AIF</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card">
+      <span class="tip-label">TIP</span>
+      <p><code>snd_soc_dapm_widget</code> 是图中的顶点，<code>snd_soc_dapm_route</code> 描述顶点之间的有向连接；多条 route 首尾相连形成 <strong>path</strong>。内核在控件变化或流启停时遍历有效 path，统一升降电源，理解三者关系有助于排查“有控件无声”或“路径未 complete”类问题。</p>
+    </div>
+  </div>
+
+  <!-- Tab 4 -->
+  <div class="tab-panel" role="tabpanel">
+    <h2 class="section-title">BringUp 六步流程</h2>
+    <div class="content-card">
+      <div class="node-stack">
+        <div class="node" data-mtitle="1 · 资料准备" data-mbody="BringUp 前需齐备 Codec 官方 Datasheet 与参考驱动、硬件原理图与 BOM，确认 I2C 或 SPI 控制总线引脚、I2S/TDM 的 BCLK/LRCK/DATA 与 MCLK 来源，以及复位、使能、耳机检测等 GPIO 与电源上电时序。对照芯片应用笔记核对默认从地址、晶振与参考电压，避免后续 DTS 与寄存器表不一致导致反复返工。">
+          <div class="node-label"><span class="dot"></span>Step 1</div>
+          <div class="node-name">资料准备</div>
+          <div class="node-desc">Datasheet、原理图、I2C/I2S、电源与 GPIO</div>
+          <div class="node-detail">核对 <code>I2C</code> 地址、<code>MCLK</code>、复位与时序表</div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="2 · DTS 配置" data-mbody="在设备树中声明 Codec 的 I2C 节点与 compatible、reg 地址，配置 I2S 控制器 pinctrl 与 clock；在 sound 节点或专用 DTSI 中填写 codec-dai、cpu-dai、dai-link 名称与格式、主从时钟属性。必要时添加 regulators、gpio-reset、widgets 覆盖；保存后配合 bootloader 与内核版本检查符号是否被对应 Machine 驱动解析。">
+          <div class="node-label"><span class="dot"></span>Step 2</div>
+          <div class="node-name">DTS 配置</div>
+          <div class="node-desc">I2C、I2S、codec-dai、dai-link、sound</div>
+          <div class="node-detail"><code>&amp;i2c</code> · <code>simple-audio-card</code> 或自定义 Machine</div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="3 · I2C 通信验证" data-mbody="系统启动后使用 i2cdetect 或等价工具扫描总线确认 Codec 从地址可见；通过 i2cget/i2cset 或内核 regmap debugfs 读取 Chip ID 与版本寄存器，与手册默认值比对。若探测失败优先查上电、地址线、上拉与 I2C 速率；验证通过后再关注驱动 probe 日志中的 regmap 超时与 IRQ 配置。">
+          <div class="node-label"><span class="dot"></span>Step 3</div>
+          <div class="node-name">I2C 通信验证</div>
+          <div class="node-desc">i2cdetect、Chip ID、regmap 一致性</div>
+          <div class="node-detail"><code>i2cdetect -y</code> · 手册 <code>Device ID</code> 寄存器</div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="4 · 音频通路验证" data-mbody="声卡注册成功后使用 aplay 播放测试波形、speaker-test 做多声道检查，arecord 验证麦克风回环；通过 amixer 或 tinymix 切换 DAC 选择、耳机/扬声器 mux 与数字音量，确认 DAPM 路径 complete。关注 dmesg 中 xrun、DMA 与 DAI timeout；必要时用 ftrace 或 debugfs 查看 PCM 状态。">
+          <div class="node-label"><span class="dot"></span>Step 4</div>
+          <div class="node-name">音频通路验证</div>
+          <div class="node-desc">aplay/arecord、amixer 控件与路由</div>
+          <div class="node-detail"><code>aplay -D hw:0,0</code> · <code>amixer cset</code></div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="5 · 音质调试" data-mbody="在通路稳定后调节模拟与数字增益曲线，避免削波与过小动态范围；按需启用或旁路芯片内 EQ、AGC、高通滤波。排查地回路、电源纹波与晶振抖动引起的噪声；若涉及通话，联调 AEC、NS 与上行延时，确认采样率与 buffer 与算法模块匹配，必要时用音频分析仪对比 THD+N 与频响。">
+          <div class="node-label"><span class="dot"></span>Step 5</div>
+          <div class="node-name">音质调试</div>
+          <div class="node-desc">音量曲线、EQ、噪声与回声处理</div>
+          <div class="node-detail"><code>THD+N</code> · 电源/<code>MCLK</code> 抖动排查</div>
+        </div>
+        <div class="arrow-down" aria-hidden="true"></div>
+        <div class="node" data-mtitle="6 · 稳定性测试" data-mbody="执行长时间循环播放与压力录音，覆盖插拔耳机、蓝牙切换、来电打断等媒体场景；反复休眠唤醒与冷启动验证寄存器默认值与时钟恢复；针对 POP 音优化 mute/unmute 顺序与软启动寄存器。记录异常日志与复现步骤，必要时启用 regmap 日志或示波器抓取关键节点，确保量产前风险收敛。">
+          <div class="node-label"><span class="dot"></span>Step 6</div>
+          <div class="node-name">稳定性测试</div>
+          <div class="node-desc">长稳、场景切换、休眠唤醒、POP 抑制</div>
+          <div class="node-detail">压力测试 · <code>suspend/resume</code> · 示波器验证</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 5 -->
+  <div class="tab-panel" role="tabpanel">
+    <h2 class="section-title">代码模板 · ASoC Codec 驱动骨架</h2>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node" data-mtitle="Codec 驱动注册" data-mbody="Codec 驱动通过 snd_soc_component_driver 注册，probe 中完成 regmap 初始化、DAI 注册和时钟配置。component_driver 定义 set_bias_level 回调控制 Codec 电源状态，配合 idle_bias_on 标志实现待机省电。">
+          <div class="node-label"><span class="dot"></span>PROBE</div>
+          <div class="node-name">Codec 驱动注册</div>
+          <div class="node-desc">snd_soc_component_driver，probe/remove，regmap 初始化</div>
+          <div class="node-detail"><code>snd_soc_component_driver</code> · <code>set_bias_level</code></div>
+        </div>
+        <div class="node" data-mtitle="DAPM Widget 定义" data-mbody="通过 snd_soc_dapm_widget 数组声明 DAC、ADC、Mixer、MUX、PGA 等部件，配合 snd_soc_dapm_route 定义音频通路连接关系。DAPM 引擎据此自动管理电源开关，只为活跃通路上电。">
+          <div class="node-label"><span class="dot"></span>DAPM</div>
+          <div class="node-name">DAPM Widget 定义</div>
+          <div class="node-desc">SND_SOC_DAPM_DAC/ADC/MIXER/MUX/PGA 与路由表</div>
+          <div class="node-detail"><code>snd_soc_dapm_widget</code> · <code>snd_soc_dapm_route</code></div>
+        </div>
+        <div class="node" data-mtitle="Kcontrol 与 Mixer" data-mbody="Kcontrol 通过 SOC_SINGLE、SOC_DOUBLE_R、SOC_ENUM 等宏声明音量、开关和枚举控件，映射到 Codec 寄存器位域。tinymix/amixer 可在运行时调节。注意 TLV_DB_SCALE 标注 dB 范围以支持音量归一化。">
+          <div class="node-label"><span class="dot"></span>KCTRL</div>
+          <div class="node-name">Kcontrol 与 Mixer</div>
+          <div class="node-desc">SOC_SINGLE/SOC_ENUM 宏定义用户可见控件</div>
+          <div class="node-detail"><code>SOC_SINGLE</code> · <code>TLV_DB_SCALE</code></div>
+        </div>
+        <div class="node" data-mtitle="DAI 操作集" data-mbody="snd_soc_dai_ops 包含 hw_params（设置采样率/位宽/通道）、set_fmt（I2S/左对齐/DSP 模式与主从）、set_sysclk（MCLK 频率与 PLL 配置）、mute_stream（软静音控制）。这些回调在 PCM 打开时由 ASoC 框架依次调用。">
+          <div class="node-label"><span class="dot"></span>DAI OPS</div>
+          <div class="node-name">DAI 操作集</div>
+          <div class="node-desc">hw_params/set_fmt/set_sysclk/mute_stream 实现</div>
+          <div class="node-detail"><code>snd_soc_dai_ops</code> · <code>hw_params</code></div>
+        </div>
+      </div>
+      <div class="info-banner">模板文件路径：audio/03-Codec驱动开发/05-codec_template.c</div>
+    </div>
+    <h2 class="section-title">疑难杂症 · 快速排查</h2>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node" data-mtitle="无声" data-mbody="现象：aplay 播放无声音输出。排查：先确认 DAPM 路径是否 complete，再查 Mixer/MUX 选通、DAC 使能与外置功放 GPIO；对照 tinymix 与寄存器 dump 定位断点。">
+          <div class="node-label"><span class="dot"></span>SILENT</div>
+          <div class="node-name">无声</div>
+          <div class="node-desc">aplay 无输出：通路、混音、DAC、功放 GPIO</div>
+          <div class="node-detail">DAPM complete · Mixer/MUX · DAC 使能</div>
+        </div>
+        <div class="node" data-mtitle="POP 噪音" data-mbody="现象：开关机或插拔耳机时明显 POP 声。排查：核对 mute/unmute 与 bias level 切换顺序，启用 soft ramp 或延时上电寄存器；示波器观察输出端瞬态。">
+          <div class="node-label"><span class="dot"></span>POP</div>
+          <div class="node-name">POP 噪音</div>
+          <div class="node-desc">开关插拔爆音：时序、bias、软斜坡寄存器</div>
+          <div class="node-detail">mute 时序 · <code>set_bias_level</code> · soft ramp</div>
+        </div>
+        <div class="node" data-mtitle="底噪大" data-mbody="现象：录音或播放底噪明显。排查：检查 Mic Bias 电压与 PGA 增益是否过高，测电源纹波与地分割，排除地回路与共地干扰。">
+          <div class="node-label"><span class="dot"></span>NOISE</div>
+          <div class="node-name">底噪大</div>
+          <div class="node-desc">底噪：Mic Bias、PGA、电源纹波、地回路</div>
+          <div class="node-detail">偏置 · 增益 · 供电 · 地线布局</div>
+        </div>
+        <div class="node" data-mtitle="左右声道反" data-mbody="现象：左右声道内容互换。排查：核对 I2S 数据线 slot 映射、TDM slot 分配与 Codec AIF 左右交换位，检查 DTS pinctrl 是否交叉接线。">
+          <div class="node-label"><span class="dot"></span>SWAP</div>
+          <div class="node-name">左右声道反</div>
+          <div class="node-desc">LR 互换：I2S/TDM slot、DTS pinctrl</div>
+          <div class="node-detail">slot 映射 · TDM · <code>pinctrl</code></div>
+        </div>
+        <div class="node" data-mtitle="采样率不支持" data-mbody="现象：打开 PCM 设备返回 EINVAL。排查：核对 hw_params 约束、MCLK/PLL 分频能否整除目标速率，以及 CPU/Codec DAI 格式与 slot 宽度是否一致。">
+          <div class="node-label"><span class="dot"></span>RATE</div>
+          <div class="node-name">采样率不支持</div>
+          <div class="node-desc">EINVAL：hw_params、MCLK/PLL、DAI 格式</div>
+          <div class="node-detail">约束表 · 分频比 · <code>set_sysclk</code></div>
+        </div>
+        <div class="node" data-mtitle="Suspend 后无声" data-mbody="现象：休眠唤醒后 Codec 无输出。排查：执行 regcache_sync、按序恢复 bias_level，重新使能 MCLK/BCLK 与 Codec 上电寄存器序列。">
+          <div class="node-label"><span class="dot"></span>PM</div>
+          <div class="node-name">Suspend 后无声</div>
+          <div class="node-desc">唤醒无声：regcache、bias、时钟重使能</div>
+          <div class="node-detail"><code>regcache_sync</code> · suspend/resume</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card">
+      <span class="tip-label">关键调试工具</span>
+      <p>tinymix（控件查看/设置）· tinyplay/tinycap（播放/录音）· amixer/aplay/arecord · <code>dmesg | grep asoc/codec</code> · <code>/proc/asound/cards</code> · debugfs/regmap</p>
+    </div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <h2 class="section-title">Audio 快稳省 · 概要</h2>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node" data-mtitle="快 · Audio 性能" data-mbody="DMA buffer 调优降延迟，ALSA period/buffer 优化，低延迟 Fast Mixer 通路。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快</div>
+          <div class="node-desc">DMA 与 period/buffer 调优，Fast Mixer 低延迟路径</div>
+          <div class="node-detail"><code>period</code> · <code>buffer</code> · Fast path</div>
+        </div>
+        <div class="node" data-mtitle="稳 · Audio 可靠性" data-mbody="POP 音抑制，长时间播放录音无 xrun，休眠恢复寄存器与耳机热插拔稳定。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳</div>
+          <div class="node-desc">POP/xrun 控制，Suspend/Resume 与热插拔可靠</div>
+          <div class="node-detail">xrun · regcache · jack detect</div>
+        </div>
+        <div class="node" data-mtitle="省 · Audio 功耗" data-mbody="DSP offload 硬件解码、低功耗音频路径，Codec idle suspend 与 DAPM 优化。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省</div>
+          <div class="node-desc">硬解 offload、低功耗路径与 DAPM 精细断电</div>
+          <div class="node-detail"><code>DAPM</code> · idle bias · offload</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card">
+      <span class="tip-label">TIP</span>
+      <p>详细内容请参阅独立知识库：<strong>bsp-快稳省/</strong></p>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <p>Audio 驱动知识图谱 · ALSA / ASoC / DAPM / BringUp · 仅供学习与技术参考</p>
+  </footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn');
+  var panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){
+    btn.addEventListener('click',function(){
+      tabs.forEach(function(t){t.classList.remove('active');t.setAttribute('aria-selected','false');});
+      panels.forEach(function(p){p.classList.remove('active');});
+      btn.classList.add('active');btn.setAttribute('aria-selected','true');
+      if(panels[i])panels[i].classList.add('active');
+    });
+  });
+  var ov=document.getElementById('modal');
+  var mt=document.getElementById('mt');
+  var mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active');}
+  function closeM(){ov.classList.remove('active');}
+  document.querySelectorAll('.node').forEach(function(n){
+    n.addEventListener('click',function(){
+      var t=n.getAttribute('data-mtitle')||(n.querySelector('.node-name')&&n.querySelector('.node-name').textContent)||'';
+      var b=n.getAttribute('data-mbody')||(n.querySelector('.node-desc')&&n.querySelector('.node-desc').textContent)||'';
+      openM(t,b);
+    });
+  });
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('active'))closeM();});
+})();
+</script>
+</body>
+</html>

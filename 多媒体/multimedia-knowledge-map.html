@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多媒体系统知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">KNOWLEDGE MAP</div>
+    <h1>多媒体系统知识图谱</h1>
+    <p class="subtitle">涵盖 SoC 多媒体子系统、Linux/Android 多媒体栈、Camera→Display 全链路与性能优化<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">6</span><span class="label">SoC 子系统</span></div>
+    <div class="stat"><span class="num">5</span><span class="label">Linux 框架</span></div>
+    <div class="stat"><span class="num">8</span><span class="label">Pipeline 节点</span></div>
+    <div class="stat"><span class="num">4</span><span class="label">优化维度</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">SoC 多媒体全景</button>
+    <button type="button" class="tab-btn" role="tab">Linux 多媒体栈</button>
+    <button type="button" class="tab-btn" role="tab">Camera→Display</button>
+    <button type="button" class="tab-btn" role="tab">Android 多媒体栈</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: SoC 多媒体全景 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">片上多媒体子系统</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="ISP（Camera 处理）" data-mbody="ISP 在 SoC 内负责接收来自 MIPI CSI 的 RAW Bayer 数据，执行黑电平、去马赛克、降噪、色彩校正与 CSC 等流水线处理，并输出 YUV 或统计信息供 3A 算法与显示编码使用；其吞吐与管线深度直接决定相机预览延迟与成像质量，常与 IOMMU、DMA 紧密协同完成零拷贝缓冲投递。">
+          <div class="node-label"><span class="dot"></span>SoC · ISP</div>
+          <div class="node-name">ISP（Camera 处理）</div>
+          <div class="node-desc">RAW→YUV 成像管线与 3A 统计采集</div>
+          <div class="node-detail">CSI 入站 · 流水线模块 · <code>3A stats</code> · vb2/DMA-BUF</div>
+        </div>
+        <div class="node wide" data-mtitle="VPU（视频编解码）" data-mbody="VPU 提供硬件加速的视频编码与解码能力，支持 H.264、H.265、VP9、AV1 等格式，在固定功能块中完成运动估计、熵编码与环路滤波，显著降低 CPU 占用与功耗；上层通过 V4L2 M2M、GStreamer 或 Android MediaCodec 提交位流与帧缓冲，驱动负责调度会话、缓冲队列与电源时钟门控。">
+          <div class="node-label"><span class="dot"></span>SoC · VPU</div>
+          <div class="node-name">VPU（视频编解码）</div>
+          <div class="node-desc">硬件编解码与会话调度</div>
+          <div class="node-detail">H.264/HEVC · <code>v4l2 m2m</code> · bitstream · 低功耗路径</div>
+        </div>
+        <div class="node wide" data-mtitle="GPU（图形渲染）" data-mbody="GPU 负责顶点与像素着色、纹理采样与计算着色器执行，为 UI 合成、游戏与 OpenGL ES/Vulkan 应用提供高并行算力；在多媒体链路中常用于 Surface 纹理上传、图像后处理、OpenCL/Vulkan 计算以及与显示子系统通过共享缓冲协作；驱动层暴露 DRM/KMS 或厂商私有接口与内核调度器交互。">
+          <div class="node-label"><span class="dot"></span>SoC · GPU</div>
+          <div class="node-name">GPU（图形渲染）</div>
+          <div class="node-desc">着色、纹理与通用计算卸载</div>
+          <div class="node-detail">GLES/Vulkan · <code>dmabuf</code> 纹理 · 合成前处理</div>
+        </div>
+        <div class="node wide" data-mtitle="DPU（显示合成）" data-mbody="DPU 即显示处理单元，负责从内存读取多图层帧缓冲、执行缩放、色彩空间转换、伽马与叠加合成，最终通过 DSI、eDP 或 HDMI 等接口驱动面板或外接显示器；它与 DRM/KMS 子系统一一对应，支持多 CRTC、Plane 与原子提交，是端到端延迟中“最后一跳”的关键硬件，常与 IOMMU 配合做安全显示隔离。">
+          <div class="node-label"><span class="dot"></span>SoC · DPU</div>
+          <div class="node-name">DPU（显示合成）</div>
+          <div class="node-desc">多图层合成与扫描输出</div>
+          <div class="node-detail">DRM Planes · <code>atomic_commit</code> · DSI/DP · 带宽规划</div>
+        </div>
+        <div class="node wide" data-mtitle="DSP（音频处理）" data-mbody="DSP 专用于音频与低延迟信号处理，可执行回声消除、降噪、空间音频与编解码辅助算法，减轻主 CPU 负载；SoC 内常通过专用总线与音频接口（I2S、PDM、SLIMbus）相连，Linux 侧由 ALSA/ASoC 框架加载固件与路由拓扑；在 Android 上还与 Audio HAL、Effect 框架协同实现策略与会话优先级。">
+          <div class="node-label"><span class="dot"></span>SoC · DSP</div>
+          <div class="node-name">DSP（音频处理）</div>
+          <div class="node-desc">音频算法与低延迟通路</div>
+          <div class="node-detail">ASoC · <code>DAI</code> · 固件加载 · 回声消除/AEC</div>
+        </div>
+        <div class="node wide" data-mtitle="DMA（数据搬运）" data-mbody="DMA 引擎在多媒体子系统间高效搬运二维与三维缓冲，避免 CPU 逐字节拷贝；Camera ISP、VPU、GPU、DPU 均依赖 DMA 将数据写入 DDR 或片上 SRAM，并与 IOMMU 配合完成设备侧 IOVA 映射；现代平台普遍通过 DMA-BUF 与文件描述符在用户进程、内核与硬件间共享同一块物理内存，是实现零拷贝与低延迟的核心机制。">
+          <div class="node-label"><span class="dot"></span>SoC · DMA</div>
+          <div class="node-name">DMA（数据搬运）</div>
+          <div class="node-desc">外设与内存间高效传输</div>
+          <div class="node-detail">scatter-gather · <code>dma_buf</code> · IOMMU · 带宽与对齐</div>
+        </div>
+      </div>
+    </div>
+    <div class="relate"><strong>关联：</strong>六类子系统通过 <strong>互连总线</strong>、<strong>共享内存</strong> 与 <strong>统一时钟电源域</strong> 协同；调优时需同时考虑 <strong>带宽</strong>、<strong>延迟</strong> 与 <strong>热设计</strong>。</div>
+    <div class="tip-card"><strong>全景提示：</strong>SoC 多媒体不是孤立 IP 列表，而是从采集、处理、编码到显示的<strong>数据面</strong>与<strong>控制面</strong>共同构成的系统；BringUp 与性能问题往往跨 ISP、DMA、显示三线并发。</div>
+  </div>
+
+  <!-- Tab 2: Linux 多媒体栈 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">用户态到硬件的五层栈</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="GStreamer / FFmpeg" data-mbody="GStreamer 以插件化 Pipeline 描述多媒体处理图，支持 demux、decode、filter、sink 等元件组合；FFmpeg 则提供 libavcodec、libavformat 等库用于编解码与封装解析。二者均可通过 V4L2、ALSA、DRM 插件或 dma-buf 与内核对接，是桌面与嵌入式 Linux 上构建播放器、转码与流媒体服务的事实标准用户态基础。">
+          <div class="node-label"><span class="dot"></span>Layer 1</div>
+          <div class="node-name">GStreamer / FFmpeg</div>
+          <div class="node-desc">Pipeline 编排与编解码库</div>
+          <div class="node-detail">plugins · <code>gst-launch</code> · libavcodec · 零拷贝 sink</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="libcamera / PipeWire" data-mbody="libcamera 为现代 Linux 提供统一相机抽象，管理 Media Controller 拓扑与请求式 Capture；PipeWire 则融合低延迟音频与视频流，逐步替代旧有 PulseAudio/JACK 在部分场景下的角色。二者强调会话、权限与 fd 传递，使应用能以一致方式打开流、协商格式并在 Wayland 桌面上安全共享摄像头与屏幕内容。">
+          <div class="node-label"><span class="dot"></span>Layer 2</div>
+          <div class="node-name">libcamera / PipeWire</div>
+          <div class="node-desc">相机栈与音视频会话中间层</div>
+          <div class="node-detail">Request API · <code>pw-stream</code> · fd 传递 · 拓扑发现</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="V4L2 / ALSA / DRM" data-mbody="V4L2 定义视频采集、输出与 M2M 设备的 ioctl 与缓冲模型；ALSA 管理声卡、PCM 与控制接口；DRM 负责显示模式设定、Framebuffer、Plane 与原子提交。三者构成 Linux 内核中多媒体的三大子系统，驱动通过统一 ABI 暴露能力，用户态通过设备节点与属性协商格式、缓冲与同步，是跨发行版可移植的基石。">
+          <div class="node-label"><span class="dot"></span>Layer 3</div>
+          <div class="node-name">V4L2 / ALSA / DRM</div>
+          <div class="node-desc">内核标准多媒体子系统 ABI</div>
+          <div class="node-detail"><code>/dev/video*</code> · <code>/dev/snd/*</code> · <code>drmMode</code> · atomic</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="各子系统驱动" data-mbody="平台相关驱动实现 CSI、ISP、VPU、GPU、DPU、音频 Codec 与 DMA 控制器的寄存器级编程与中断处理；通常结合 Device Tree、ACPI 与 clk/regulator 框架完成上电与时钟配置。驱动需正确注册 v4l2_subdev、drm_driver、snd_soc_dai 等对象，并向 sysfs/debugfs 暴露调试接口，以便排查链路带宽、fence 与 underrun 等问题。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">各子系统驱动</div>
+          <div class="node-desc">平台绑定与寄存器/中断服务</div>
+          <div class="node-detail">DT binding · <code>v4l2_async</code> · drm_bridge · ASoC DAI</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Hardware" data-mbody="最底层为 SoC 内实际硅片：Sensor、PHY、ISP 引擎、编解码硬宏、GPU 簇、显示流水线与音频接口等物理模块。软件无法逾越其最大分辨率、带宽与格式支持，所有上层优化最终都受硬件队列深度、FIFO 大小与内存子系统延迟约束；理解数据手册与 TRM 中的时序与限制是 Linux 多媒体驱动与性能调优的前提。">
+          <div class="node-label"><span class="dot"></span>Hardware</div>
+          <div class="node-name">Hardware</div>
+          <div class="node-desc">物理 IP 与硅级约束</div>
+          <div class="node-detail">PHY/PLL · FIFO · <code>max_clk</code> · TRM 带宽表</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>栈间协作：</strong>上层库通过 <code>ioctl</code>、<code>mmap</code> 与 <code>dma-buf</code> fd 与内核对话；<strong>同步</strong>常用 <code>poll</code>、fence 与显式时间戳保证采集、处理与显示同相位。<br>
+      <strong>调试：</strong><code>media-ctl</code>、<code>v4l2-ctl</code>、<code>modetest</code> 分别对应 Media、V4L2、DRM 拓扑与模式验证。
+    </div>
+  </div>
+
+  <!-- Tab 3: Camera→Display Pipeline -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">端到端数据通路（8 节点）</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:140px" data-mtitle="Sensor" data-mbody="图像传感器将光信号转为 Bayer RAW，经片上 ADC 与串行器输出至 MIPI CSI；其曝光、增益与帧率由 I2C 或 CCI 配置，输出格式与 Lane 速率需与 PHY 和 ISP 前端匹配，是整条 Camera 链路的时序与噪声起点。">
+          <div class="node-label"><span class="dot"></span>Src</div>
+          <div class="node-name">Sensor</div>
+          <div class="node-desc">光电转换与 RAW 输出</div>
+          <div class="node-detail"><code>I2C/CCI</code> · exposure · Bayer</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="CSI" data-mbody="CSI 接收器完成 MIPI D-PHY/C-PHY 差分解包、虚拟通道路由与错误检测，将串行流还原为并行像素或包数据送入 ISP；Settle、Lane 映射与连续时钟模式必须与模组规格一致，否则会出现 CRC 错误或花屏。">
+          <div class="node-label"><span class="dot"></span>Link</div>
+          <div class="node-name">CSI</div>
+          <div class="node-desc">MIPI 接收与解包</div>
+          <div class="node-detail"><code>VC/DT</code> · settle · Lane map</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="ISP" data-mbody="ISP 对 RAW 执行黑电平、去马赛克、降噪、色彩与 CSC，输出 YUV 或 RGB；同时产生 AE/AWB/AF 统计供算法闭环；其输出缓冲常直接由 DMA 写入内存，供后续 GPU 叠加或 VPU 编码消费。">
+          <div class="node-label"><span class="dot"></span>Proc</div>
+          <div class="node-name">ISP</div>
+          <div class="node-desc">RAW→YUV 与统计</div>
+          <div class="node-detail"><code>3A</code> · pipeline · stats IRQ</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="DMA" data-mbody="DMA 将 ISP 或 CSI 桥接的二维图像数据写入 DDR 中的 vb2 或 dma-buf 对象，支持多平面与 stride 对齐；与 IOMMU 协作完成设备可见地址映射，是连接处理引擎与系统内存的桥梁，其突发长度与优先级影响帧延迟与带宽争抢。">
+          <div class="node-label"><span class="dot"></span>Move</div>
+          <div class="node-name">DMA</div>
+          <div class="node-desc">写入系统内存</div>
+          <div class="node-detail"><code>sg_table</code> · stride · IOMMU</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="Memory" data-mbody="DDR 中的帧缓冲可被多个消费者通过同一 dma-buf fd 映射，避免重复拷贝；内核与用户态通过 mmap 或 GPU/VPU 导入接口共享物理页；缓冲深度、对齐与 cache 一致性策略决定预览平滑度与功耗。">
+          <div class="node-label"><span class="dot"></span>Buf</div>
+          <div class="node-name">Memory</div>
+          <div class="node-desc">共享帧缓冲池</div>
+          <div class="node-detail"><code>dma-buf</code> · mmap · fence</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="GPU / VPU" data-mbody="GPU 可对 YUV 纹理做 UI 合成、特效或计算着色处理；VPU 可对同一块缓冲执行编码推流。二者通过导入 dma-buf 实现与 Camera 侧零拷贝衔接，减少 CPU memcpy 与总线占用，是低延迟预览与录像并存的关键路径。">
+          <div class="node-label"><span class="dot"></span>Accel</div>
+          <div class="node-name">GPU / VPU</div>
+          <div class="node-desc">效果、合成与编码</div>
+          <div class="node-detail">EGLImage · <code>m2m</code> · 导入 fd</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="DPU" data-mbody="DPU 从内存取图层数据，完成缩放、色彩与混合后输出扫描时序；通过 DRM Plane 与 CRTC 编程决定哪一路缓冲上屏；与 GPU 合成器（如 Wayland compositor）配合时，常通过硬件 overlay 平面降低 GPU 合成负载。">
+          <div class="node-label"><span class="dot"></span>Comp</div>
+          <div class="node-name">DPU</div>
+          <div class="node-desc">显示合成与扫描</div>
+          <div class="node-detail">Planes · <code>CRTC</code> · overlay</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:140px" data-mtitle="Panel" data-mbody="面板或外接显示器将数字 RGB/LVDS/DSI 信号转为可见图像；时序参数、色彩空间与 HDR 元数据需与 DPU 输出模式一致；端到端延迟包含面板响应与刷新周期，是用户体验感知的最终环节。">
+          <div class="node-label"><span class="dot"></span>Sink</div>
+          <div class="node-name">Panel</div>
+          <div class="node-desc">光电显示输出</div>
+          <div class="node-detail">DSI/eDP · timing · HDR</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>零拷贝与 DMA-BUF 共享：</strong>同一物理帧缓冲可通过 <code>dma_buf_fd</code> 在 V4L2 导出、GPU/VPU 导入、DRM 平面之间传递，避免用户态与内核间的多余拷贝；内核通过 <code>dma_buf</code> 附件与 fence 同步生产者与消费者，保证 ISP 写完后再由 DPU 扫描。注意 <strong>cache 一致性</strong>与 <strong>格式对齐</strong>（stride、modifier）否则会出现撕裂或花屏。
+    </div>
+    <div class="tip-card"><strong>性能：</strong>全链路瓶颈常在 <strong>内存带宽</strong> 与 <strong>显示合成深度</strong>；优先保证 Camera 与 Display 使用兼容的 <strong>tiling/modifier</strong>，可显著减少 GPU 转格式开销。</div>
+  </div>
+
+  <!-- Tab 4: Android 多媒体栈 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Android 六层多媒体架构</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="App API" data-mbody="应用通过 Java/Kotlin API（如 CameraX、Camera2、MediaPlayer、Jetpack Media3）发起采集、播放与会话管理；系统服务Binder 到 Framework，应用不直接操作 HAL。权限模型与前台服务限制影响相机与麦克风访问；多窗口与分屏场景下需注意生命周期与 surface 重建，避免预览黑屏或编码中断。">
+          <div class="node-label"><span class="dot"></span>Layer 1</div>
+          <div class="node-name">App API</div>
+          <div class="node-desc">CameraX/Camera2 · 播放与会话</div>
+          <div class="node-detail">Binder 客户端 · 权限 · <code>Surface</code> 生命周期</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="MediaCodec / Camera2 / AudioTrack" data-mbody="MediaCodec 抽象硬件与软件编解码器，处理输入输出缓冲与时间戳；Camera2 以 CaptureRequest 描述 3A、流与目标 Surface；AudioTrack/AudioRecord 负责 PCM 播放与采集。三者均通过 JNI 与 native 服务交互，缓冲常携带 HardwareBuffer 或 ImageReader 以支持高效 GPU/显示路径。">
+          <div class="node-label"><span class="dot"></span>Layer 2</div>
+          <div class="node-name">MediaCodec / Camera2 / AudioTrack</div>
+          <div class="node-desc">编解码与相机请求抽象</div>
+          <div class="node-detail"><code>MediaCodec</code> · <code>CaptureRequest</code> · <code>AudioTrack</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Media Framework" data-mbody="Android 多媒体框架包含 cameraserver、mediaserver、ResourceManager 等 native 服务，负责策略路由、优先级仲裁、设备独占与格式协商；Stagefright 历史组件现多与 Codec2、HIDL/AIDL HAL 协同；系统根据 OTA 级别与 Treble 要求区分 HIDL 与 AIDL HAL 接口世代，影响驱动与 SoC 厂商适配节奏。">
+          <div class="node-label"><span class="dot"></span>Layer 3</div>
+          <div class="node-name">Media Framework</div>
+          <div class="node-desc">cameraserver · mediaserver · 策略</div>
+          <div class="node-detail">Codec2 · Treble · <code>ResourceManager</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="HAL" data-mbody="硬件抽象层以 HIDL 或 AIDL 描述 camera.provider、media.c2、audio、graphics.mapper 等接口；厂商实现将 Framework 请求转为内核 ioctl 与寄存器操作。Camera HAL3 强调 Request/Result 与流配置；Codec2 组件化解码器与滤波器图；Mapper 负责 Gralloc 缓冲元数据与跨进程句柄传递，是图形与多媒体零拷贝的枢纽。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">HAL</div>
+          <div class="node-desc">HIDL/AIDL 与厂商实现</div>
+          <div class="node-detail">Camera Provider · <code>C2</code> · <code>IMapper</code> · Gralloc</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Kernel Drivers" data-mbody="内核侧包含 V4L2、DRM/KMS、ALSA、ION/DMA-BUF 等驱动与内存分配器；Binder 仅传递 fd 与句柄，实际缓冲由内核 dma-buf 与 ION 堆管理。厂商常合并 out-of-tree 补丁支持新 ISP 与显示管线；SELinux 策略限制哪些域可访问设备节点，是多媒体安全模型的一部分。">
+          <div class="node-label"><span class="dot"></span>Layer 5</div>
+          <div class="node-name">Kernel Drivers</div>
+          <div class="node-desc">V4L2 · DRM · ALSA · 内存堆</div>
+          <div class="node-detail"><code>dma-buf</code> · ION · SELinux · GKI 模块</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="Hardware" data-mbody="与通用 Linux 相同的最底层硅片：Sensor、CSI、ISP、VPU、GPU、DPU、音频 Codec。Android 额外强调功耗档（DVFS）、热缓解与相机并发场景（如前后摄同时开、相机与显示 HDR 同开），这些策略由厂商 PowerHAL、Camera HAL 与内核调度共同作用，决定用户体验与认证（CTS/VTS）是否通过。">
+          <div class="node-label"><span class="dot"></span>Layer 6</div>
+          <div class="node-name">Hardware</div>
+          <div class="node-desc">SoC 与模组物理实现</div>
+          <div class="node-detail">DVFS · 热缓解 · CTS · 并发相机</div>
+        </div>
+      </div>
+    </div>
+    <div class="relate"><strong>Android 特有：</strong><strong>Binder</strong> 跨进程、<strong>Gralloc</strong> 缓冲句柄、<strong>Treble</strong> 稳定 HAL 接口与 <strong>Vendor 分区</strong> 分离，使 Framework OTA 与厂商 BSP 可独立演进。</div>
+  </div>
+
+  <!-- Tab 5: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · GStreamer 插件骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="GstElement 注册" data-mbody="GStreamer 插件通过 GST_PLUGIN_DEFINE 宏注册，继承 GstVideoFilter 基类实现视频处理。class_init 中设置 pad template、安装 GObject 属性并覆盖 transform_frame 虚方法。plugin_init 是入口点。">
+          <div class="node-label"><span class="dot"></span>GST · 注册</div>
+          <div class="node-name">GstElement 注册</div>
+          <div class="node-desc">GST_ELEMENT_REGISTER_DEFINE，GstVideoFilter 继承，class_init / init</div>
+          <div class="node-detail"><code>GST_PLUGIN_DEFINE</code> · <code>transform_frame</code> · plugin_init</div>
+        </div>
+        <div class="node wide" data-mtitle="Pad 模板与 Caps" data-mbody="Sink 和 Src Pad 通过 GstStaticPadTemplate 定义支持的格式（如 video/x-raw, format=NV12）。set_caps 回调在格式协商成功时被调用，用于初始化处理参数。Caps 不匹配会导致 pipeline 无法 link。">
+          <div class="node-label"><span class="dot"></span>GST · Pad</div>
+          <div class="node-name">Pad 模板与 Caps</div>
+          <div class="node-desc">GstStaticPadTemplate，sink / src pad，caps negotiation</div>
+          <div class="node-detail"><code>video/x-raw</code> · <code>set_caps</code> · link 协商</div>
+        </div>
+        <div class="node wide" data-mtitle="帧处理与零拷贝" data-mbody="transform_frame 回调接收输入帧并产生输出帧。通过 gst_video_frame_map 访问像素数据。支持 DMA-BUF 模式时可用 GstDmaBufAllocator 实现零拷贝，避免 CPU 搬运，显著降低延迟和功耗。">
+          <div class="node-label"><span class="dot"></span>GST · 帧</div>
+          <div class="node-name">帧处理与零拷贝</div>
+          <div class="node-desc">transform_frame，GstVideoFrame map，DMA-BUF import</div>
+          <div class="node-detail"><code>gst_video_frame_map</code> · <code>GstDmaBufAllocator</code></div>
+        </div>
+        <div class="node wide" data-mtitle="属性与调试" data-mbody="通过 g_object_class_install_property 注册可调参数（如阈值、模式）。GST_DEBUG 环境变量控制日志级别，gst-inspect-1.0 查看插件元数据与 pad caps，gst-launch-1.0 快速构建测试 pipeline。">
+          <div class="node-label"><span class="dot"></span>GST · 调试</div>
+          <div class="node-name">属性与调试</div>
+          <div class="node-desc">GObject property，GST_DEBUG，gst-inspect</div>
+          <div class="node-detail"><code>install_property</code> · <code>gst-launch-1.0</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>模板文件：</strong><code>多媒体/gst_plugin_template.c</code>
+    </div>
+
+    <div class="section-title">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="Pipeline 无法 link" data-mbody="常见原因：上下游元件的 Caps 不匹配、缺少对应格式的解码器或编码器插件、以及 format negotiation 阶段失败。排查时对比两侧 pad 的 template 与协商结果，确认插件已安装且优先级正确，必要时提高 GST_DEBUG 级别观察协商日志。">
+          <div class="node-label"><span class="dot"></span>排障</div>
+          <div class="node-name">Pipeline 无法 link</div>
+          <div class="node-desc">Caps 不匹配 / 缺少解码器插件 / format negotiation 失败</div>
+          <div class="node-detail"><code>gst-inspect</code> · caps 对比 · 协商日志</div>
+        </div>
+        <div class="node wide" data-mtitle="播放卡顿" data-mbody="可能因素：环形缓冲区深度不足、解码器算力或带宽瓶颈、未启用 DMA 导致 memcpy 过重、以及时钟同步或 base time 设置不当引起抖动。可从 queue 深度、硬解路径、dma-buf 与同步策略逐项验证。">
+          <div class="node-label"><span class="dot"></span>排障</div>
+          <div class="node-name">播放卡顿</div>
+          <div class="node-desc">缓冲区不足 / 解码性能 / DMA 未启用 / 时钟同步</div>
+          <div class="node-detail">queue · 硬解 · <code>dma-buf</code> · clock</div>
+        </div>
+        <div class="node wide" data-mtitle="音视频不同步" data-mbody="多由 PTS 漂移、pipeline base time 不一致、clock provider 选择不当或 audio/video sink 的同步策略差异导致。检查各分支时间戳是否连续、是否使用同一 clock，以及是否出现丢帧重同步。">
+          <div class="node-label"><span class="dot"></span>排障</div>
+          <div class="node-name">音视频不同步</div>
+          <div class="node-desc">PTS 漂移 / base time / clock provider / sink 同步策略</div>
+          <div class="node-detail"><code>PTS</code> · <code>base_time</code> · A/V sync</div>
+        </div>
+        <div class="node wide" data-mtitle="内存泄漏" data-mbody="典型问题包括 GstBuffer 或 GstMiniObject 引用未配对 unref、自定义元件中 pad push 后仍持有引用、以及循环引用。可借助 GST_TRACERS 的 leaks 类追踪或 valgrind 辅助定位泄漏路径。">
+          <div class="node-label"><span class="dot"></span>排障</div>
+          <div class="node-name">内存泄漏</div>
+          <div class="node-desc">GstBuffer 未 unref / miniobject 引用计数 / tracer 诊断</div>
+          <div class="node-detail"><code>gst_buffer_unref</code> · <code>GST_TRACERS</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Zero-copy 失效" data-mbody="IOMMU 未正确配置、设备或驱动不支持 DMA-BUF 导入导出、allocator 回退到普通内存等情况会导致零拷贝路径断开。确认 modifier、fd 传递与各元件 allocator 能力一致。">
+          <div class="node-label"><span class="dot"></span>排障</div>
+          <div class="node-name">Zero-copy 失效</div>
+          <div class="node-desc">IOMMU 未配置 / DMA-BUF 不支持 / allocator fallback</div>
+          <div class="node-detail">IOMMU · <code>dma-buf</code> · allocator</div>
+        </div>
+        <div class="node wide" data-mtitle="编码质量差" data-mbody="需检查码率控制与目标码率、Profile/Level 与解码端兼容性、GOP 结构与 B 帧比例、以及硬件编码器的固有限制（如最大参考帧、ROI 支持）。对比同参数下软编与硬编输出有助于区分算法与硬件问题。">
+          <div class="node-label"><span class="dot"></span>排障</div>
+          <div class="node-name">编码质量差</div>
+          <div class="node-desc">Bitrate 设置 / Profile Level / GOP 结构 / 硬件编码器限制</div>
+          <div class="node-detail">CBR/VBR · <code>profile</code> · GOP · 硬编上限</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">关键调试工具</div>
+    <div class="tip-card"><strong>工具速览：</strong>gst-launch-1.0（pipeline 构建）· gst-inspect-1.0（插件信息）· GST_DEBUG=4（日志级别）· GST_TRACERS（性能追踪）· ffprobe（码流分析）</div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">多媒体 · BSP 快稳省要点</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · 多媒体性能" data-mbody="面向延迟与吞吐：GStreamer pipeline 拓扑与队列深度优化；Zero-copy / DMA-BUF 贯通采集、处理与显示；DMA Engine 承担块与二维搬运减轻 CPU；硬件编解码与多会话并行提升实时性。完整方法论见独立知识库 bsp-快稳省。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快</div>
+          <div class="node-desc">GStreamer pipeline 优化、Zero-copy 数据通路、DMA Engine 加速、编解码并行处理</div>
+          <div class="node-detail"><code>gst-launch</code> · <code>dma-buf</code> · DMA · 硬编解码并行</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · 多媒体长稳" data-mbody="保障 7×24 或长时录制：Pipeline 状态机与错误传播可控；GstBuffer / miniobject 引用计数配对避免泄漏与 UAF；异常后重建会话或回滚到安全元件组合；多路 camera/编码并发时的背压与资源隔离。详见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳</div>
+          <div class="node-desc">Pipeline 长稳运行、Buffer 引用计数管理、异常 pipeline 恢复、多流并发稳定</div>
+          <div class="node-detail">状态机 · <code>ref/unref</code> · 恢复策略 · 多流隔离</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · 多媒体功耗与资源" data-mbody="降低算力与带宽成本：优先硬件加速替代纯 CPU filter；IOMMU 与 dma-buf 减少多余 memcpy；空闲或暂停时释放 queue 与 clock、关闭不必要插件；按需 dlopen/注册插件缩短冷启动。延伸阅读：bsp-快稳省。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省</div>
+          <div class="node-desc">硬件加速替代软件处理、IOMMU 减少 CPU 搬运、idle pipeline 释放资源、按需加载插件</div>
+          <div class="node-detail">硬解路径 · IOMMU · idle 释放 · 插件懒加载</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card">详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>多媒体系统知识图谱 · <span>SoC · Linux · Pipeline · Android</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

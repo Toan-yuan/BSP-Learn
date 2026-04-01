@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Camera 驱动知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">Knowledge Map</div>
+    <h1>Camera 驱动知识图谱</h1>
+    <p class="subtitle">涵盖 MIPI CSI-2、V4L2、ISP 处理链与 Sensor BringUp 全链路<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">8</span><span class="label">核心层次</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">数据通路节点</span></div>
+    <div class="stat"><span class="num">10</span><span class="label">ISP 处理模块</span></div>
+    <div class="stat"><span class="num">7</span><span class="label">BringUp 步骤</span></div>
+    <div class="stat"><span class="num">4</span><span class="label">驱动骨架节点</span></div>
+    <div class="stat"><span class="num">6</span><span class="label">调试场景</span></div>
+    <div class="stat"><span class="num">5</span><span class="label">调试工具</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">系统架构</button>
+    <button type="button" class="tab-btn" role="tab">数据 Pipeline</button>
+    <button type="button" class="tab-btn" role="tab">ISP 处理链</button>
+    <button type="button" class="tab-btn" role="tab">BringUp 流程</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: 系统架构 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">分层架构总览</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="应用层 (App)" data-mbody="Camera App / 第三方相机库通过 Android Camera2 API 或 V4L2 ioctl 与内核交互，完成预览、拍照、录像。常见框架包括 CameraX、Camera2 API、GStreamer、libcamera。">
+          <div class="node-label"><span class="dot"></span>Layer 1</div>
+          <div class="node-name">App 应用层</div>
+          <div class="node-desc">相机应用与用户态框架</div>
+          <div class="node-detail">Camera2 API · CameraX · GStreamer · <code>libcamera</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="HAL 硬件抽象层" data-mbody="Android Camera HAL3 (camera_module_t / camera3_device_t) 或厂商私有框架 (CamX/Chi, mtkcam)。HAL 负责将 Framework 请求转化为内核驱动调用，管理 Pipeline 拓扑与请求队列。">
+          <div class="node-label"><span class="dot"></span>Layer 2</div>
+          <div class="node-name">HAL 硬件抽象</div>
+          <div class="node-desc">连接 Framework 与内核驱动</div>
+          <div class="node-detail">HAL3 · CamX/Chi · <code>camera3_device_t</code> · Request Queue</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="V4L2 / Media Controller" data-mbody="V4L2 提供标准视频设备节点 (/dev/videoX)，Media Controller (/dev/mediaX) 描述 Pipeline 拓扑。关键子系统：v4l2_subdev 用于子设备控制，videobuf2 用于缓冲管理，Media Entity 用于 pad/link 连接。">
+          <div class="node-label"><span class="dot"></span>Layer 3</div>
+          <div class="node-name">V4L2 / Media Controller</div>
+          <div class="node-desc">内核视频框架与拓扑管理</div>
+          <div class="node-detail"><code>/dev/videoX</code> · <code>/dev/mediaX</code> · v4l2_subdev · videobuf2 · pad/link</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="ISP 驱动" data-mbody="RAW→YUV 处理链配置、3A 统计数据通路、各模块参数表 (BLC/DPC/LSC/Demosaic/AWB/CCM/Gamma/NR/Sharpen/CSC)。负责流配置 (stream config) 与中断处理。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">ISP 驱动</div>
+          <div class="node-desc">图像信号处理驱动</div>
+          <div class="node-detail">RAW→YUV · 3A Stats · Stream Config · <code>v4l2_subdev_ops</code></div>
+        </div>
+        <div class="node" data-mtitle="CSI 接收" data-mbody="MIPI CSI-2 接收子系统：D-PHY/C-PHY 物理层、Lane 映射、Settle Timing、Virtual Channel、Data Type 解析。关键寄存器包括 CSIPHY_CTRL、CSI2_CFG、LANE_CTRL。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">CSI 接收</div>
+          <div class="node-desc">MIPI 接收子系统</div>
+          <div class="node-detail">D-PHY · C-PHY · Lane Map · <code>settle_cnt</code> · VC/DT</div>
+        </div>
+        <div class="node" data-mtitle="Sensor 子设备" data-mbody="I2C 寄存器控制：Chip ID 读取、曝光 (exposure)、模拟增益 (again)、数字增益 (dgain)、帧率、模式表 (mode table)、Test Pattern、翻转 (hflip/vflip)。通过 v4l2_subdev_ops 暴露给上层。">
+          <div class="node-label"><span class="dot"></span>Layer 4</div>
+          <div class="node-name">Sensor 子设备</div>
+          <div class="node-desc">传感器 I2C 驱动</div>
+          <div class="node-detail">Chip ID · Exposure · Gain · Mode Table · <code>i2c_smbus</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="ISP 硬件引擎" data-mbody="SoC 内 ISP 引擎：包含 DMA Write/Read 通道、处理管线各模块硬件、统计信息采集引擎 (AE/AWB/AF stats)、IRQ 与 SOF/EOF 事件。">
+          <div class="node-label"><span class="dot"></span>Hardware</div>
+          <div class="node-name">ISP 硬件</div>
+          <div class="node-desc">片上图像处理引擎</div>
+          <div class="node-detail">DMA · Pipeline HW · Stats Engine · SOF/EOF IRQ</div>
+        </div>
+        <div class="node" data-mtitle="CSI PHY 物理层" data-mbody="MIPI D-PHY 或 C-PHY 差分信号链路：每条 Lane 由差分对 (Dp/Dn) 组成，支持 1/2/4 Lane 配置。速率范围 80Mbps~4.5Gbps/Lane。关键参数：HS-Prepare、HS-Zero、HS-Trail。">
+          <div class="node-label"><span class="dot"></span>Hardware</div>
+          <div class="node-name">CSI 物理层</div>
+          <div class="node-desc">MIPI 差分链路</div>
+          <div class="node-detail">D-PHY · 1/2/4 Lane · 80M~4.5Gbps/Lane · HS Timing</div>
+        </div>
+        <div class="node" data-mtitle="Camera 模组" data-mbody="光机电一体化模组：镜头 (Lens)、图像传感器 (CMOS Sensor)、马达 (VCM/AF Actuator)、FPC 柔性线缆、连接器。常见传感器厂商：Sony IMX 系列、Samsung ISOCELL、OmniVision OV 系列。">
+          <div class="node-label"><span class="dot"></span>Hardware</div>
+          <div class="node-name">Camera 模组</div>
+          <div class="node-desc">光机电一体化</div>
+          <div class="node-detail">Lens · CMOS Sensor · VCM · FPC · Sony/Samsung/OV</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>数据流向：</strong>App → HAL → V4L2/Media → 驱动层 (ISP/CSI/Sensor) → 物理硬件<br>
+      <strong>控制流向：</strong><code>ioctl()</code> 下发 → I2C 写寄存器 → Sensor 响应 | 3A Stats 上报 → HAL 算法处理 → 参数回写<br>
+      <strong>缓冲共享：</strong><code>mmap</code> / <code>DMA-BUF</code> / <code>dma_buf_fd</code> 贯穿用户态与内核
+    </div>
+  </div>
+
+  <!-- Tab 2: 数据 Pipeline -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">主数据通路</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:160px" data-mtitle="Camera Module" data-mbody="光电转换：光子→电子→ADC→数字 RAW。CMOS 感光阵列按 Bayer 排列 (RGGB/GRBG 等)，输出 10/12/14bit RAW 数据。">
+          <div class="node-label"><span class="dot"></span>Source</div>
+          <div class="node-name">Camera Module</div>
+          <div class="node-desc">Bayer RAW 输出</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:160px" data-mtitle="MIPI CSI-2" data-mbody="串行差分传输协议：支持 1~4 Lane，每 Lane 速率可达 2.5Gbps (D-PHY v1.2)。使用 SoT/EoT 包标记、CRC 校验、Virtual Channel 多流复用。">
+          <div class="node-label"><span class="dot"></span>Link</div>
+          <div class="node-name">MIPI CSI-2</div>
+          <div class="node-desc">串行差分传输</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:160px" data-mtitle="ISP Pipeline" data-mbody="图像信号处理管线：BLC→DPC→LSC→Demosaic→AWB→CCM→Gamma→NR→Sharpen→CSC。处理完成后输出 YUV/NV12/NV21 格式。">
+          <div class="node-label"><span class="dot"></span>Process</div>
+          <div class="node-name">ISP Pipeline</div>
+          <div class="node-desc">RAW→YUV 处理</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:160px" data-mtitle="DMA Engine" data-mbody="将 ISP 处理结果通过 DMA 写入 DDR 内存 Buffer。支持多通道 (Preview/Video/Still)，可配置 stride、offset、plane 格式。">
+          <div class="node-label"><span class="dot"></span>Memory</div>
+          <div class="node-name">DMA</div>
+          <div class="node-desc">搬运到 DDR</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:160px" data-mtitle="Buffer Queue" data-mbody="videobuf2 (vb2) 管理帧缓冲队列：MMAP/USERPTR/DMABUF 三种分配模式。QBUF/DQBUF 配对实现生产者-消费者模型。">
+          <div class="node-label"><span class="dot"></span>Buffer</div>
+          <div class="node-name">vb2 Queue</div>
+          <div class="node-desc">帧缓冲管理</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:160px" data-mtitle="消费端" data-mbody="最终消费者：显示预览 (SurfaceFlinger/Wayland)、视频编码 (H.264/H.265 VPU)、AI 推理、文件存储 (JPEG/DNG)。">
+          <div class="node-label"><span class="dot"></span>Sink</div>
+          <div class="node-name">Display / Encode</div>
+          <div class="node-desc">显示 · 编码 · 存储</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-banner">
+      <strong>主数据流：</strong>Module → CSI → ISP → DMA → Memory → Display/Encode<br>
+      <strong>控制流：</strong>3A 统计 (AE/AWB/AF) → HAL 算法处理 → I2C 回写 Sensor (曝光/增益/对焦)<br>
+      <strong>关键指标：</strong>端到端延迟 &lt; 33ms (30fps)，Buffer 深度通常 3~8 帧
+    </div>
+
+    <div class="section-title" style="margin-top:24px">3A 控制回路</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:150px" data-mtitle="ISP Stats" data-mbody="ISP 硬件统计引擎采集 AE/AWB/AF 原始数据 (直方图、分块均值、对比度等)，每帧通过中断或 meta buffer 上报。">
+          <div class="node-name">ISP Stats</div>
+          <div class="node-desc">统计采集</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="3A 算法" data-mbody="运行在 HAL/用户态的 AE/AWB/AF 算法库：分析统计数据，计算目标曝光、白平衡增益、对焦位置。">
+          <div class="node-name">3A 算法</div>
+          <div class="node-desc">AE/AWB/AF</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="参数回写" data-mbody="算法结果通过 v4l2_ctrl 或 I2C 写回 Sensor (曝光/增益) 和 ISP (AWB gain/CCM 等)。">
+          <div class="node-name">参数回写</div>
+          <div class="node-desc">I2C / v4l2_ctrl</div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:150px" data-mtitle="Sensor / ISP" data-mbody="Sensor 更新曝光/增益，ISP 更新处理参数，下一帧生效。形成闭环。">
+          <div class="node-name">Sensor / ISP</div>
+          <div class="node-desc">下帧生效</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>关键：</strong>3A 闭环延迟决定了自动调节的响应速度。通常 AE 收敛需要 3~5 帧，AWB 需要 5~10 帧，AF 依赖 VCM 响应时间 (20~100ms)。</div>
+  </div>
+
+  <!-- Tab 3: ISP 处理链 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">ISP 处理管线 (典型顺序)</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="BLC (Black Level Correction)" data-mbody="黑电平校正：消除暗电流导致的偏移。通常根据 OB (Optical Black) 行/列或预标定值减去固定偏移。关键参数：per-channel offset (R/Gr/Gb/B)。">
+          <div class="node-label"><span class="dot"></span>Stage 1</div>
+          <div class="node-name">BLC 黑电平校正</div>
+          <div class="node-desc">消除暗电流偏移，基于 OB 行或预标定值</div>
+        </div>
+        <div class="node wide" data-mtitle="DPC (Dead Pixel Correction)" data-mbody="坏点检测与校正：静态坏点表 + 动态检测 (邻域比较)。替换策略：中值/均值/梯度加权。需区分亮点 (hot pixel) 和暗点 (dead pixel)。">
+          <div class="node-label"><span class="dot"></span>Stage 2</div>
+          <div class="node-name">DPC 坏点校正</div>
+          <div class="node-desc">静态坏点表 + 动态邻域检测替换</div>
+        </div>
+        <div class="node wide" data-mtitle="LSC (Lens Shading Correction)" data-mbody="镜头阴影校正：补偿 cos⁴ 定律导致的边缘亮度衰减与色差。使用 per-channel gain mesh (如 17×13 网格)，通过双线性插值覆盖全帧。">
+          <div class="node-label"><span class="dot"></span>Stage 3</div>
+          <div class="node-name">LSC 镜头阴影校正</div>
+          <div class="node-desc">补偿 cos⁴ 边缘衰减，per-channel gain mesh</div>
+        </div>
+        <div class="node wide" data-mtitle="Demosaic (CFA Interpolation)" data-mbody="色彩滤波阵列插值：从 Bayer 单通道插值为 RGB 三通道。算法包括双线性、边缘自适应、频率域方法。需权衡锯齿 (zipper) 与模糊。">
+          <div class="node-label"><span class="dot"></span>Stage 4</div>
+          <div class="node-name">Demosaic 去马赛克</div>
+          <div class="node-desc">Bayer → RGB，边缘自适应插值</div>
+        </div>
+        <div class="node wide" data-mtitle="AWB (Auto White Balance)" data-mbody="自动白平衡：通过 R/B 通道增益校正色温偏差。常用算法：灰度世界、完美反射、色温估计。输出 R_gain/B_gain 参数。">
+          <div class="node-label"><span class="dot"></span>Stage 5</div>
+          <div class="node-name">AWB 自动白平衡</div>
+          <div class="node-desc">R/B 通道增益校正色温，灰度世界算法</div>
+        </div>
+        <div class="node wide" data-mtitle="CCM (Color Correction Matrix)" data-mbody="3×3 色彩校正矩阵：将传感器色彩空间映射到标准色彩空间 (sRGB)。矩阵系数随色温变化，通常提供多组 CCM 按色温插值。">
+          <div class="node-label"><span class="dot"></span>Stage 6</div>
+          <div class="node-name">CCM 色彩校正矩阵</div>
+          <div class="node-desc">3×3 矩阵映射到 sRGB，按色温插值</div>
+        </div>
+        <div class="node wide" data-mtitle="Gamma Correction" data-mbody="非线性亮度映射：将线性光照值映射为符合人眼感知的非线性曲线。标准 gamma ≈ 2.2 (sRGB)。可使用 LUT 实现自定义 tone mapping。">
+          <div class="node-label"><span class="dot"></span>Stage 7</div>
+          <div class="node-name">Gamma 伽马校正</div>
+          <div class="node-desc">线性→非线性，sRGB γ≈2.2，LUT 实现</div>
+        </div>
+        <div class="node wide" data-mtitle="NR (Noise Reduction)" data-mbody="降噪处理：空域 NR (双边滤波/NLM) 去除随机噪声，时域 NR (TNR) 利用帧间相关性降噪。需平衡降噪强度与细节保留，参数随 ISO/gain 自适应调整。">
+          <div class="node-label"><span class="dot"></span>Stage 8</div>
+          <div class="node-name">NR 降噪</div>
+          <div class="node-desc">空域 (BF/NLM) + 时域 (TNR)，自适应 ISO</div>
+        </div>
+        <div class="node wide" data-mtitle="Sharpen (Edge Enhancement)" data-mbody="边缘增强：USM (Unsharp Mask) 或 Coring 锐化提升主观清晰度。需控制过冲 (overshoot) 和噪声放大。参数包括 strength、radius、threshold。">
+          <div class="node-label"><span class="dot"></span>Stage 9</div>
+          <div class="node-name">Sharpen 锐化</div>
+          <div class="node-desc">USM/Coring 增强边缘，控制过冲</div>
+        </div>
+        <div class="node wide" data-mtitle="CSC (Color Space Conversion)" data-mbody="色彩空间转换：RGB→YUV (BT.601/BT.709)。Y 为亮度分量，UV 为色度分量。输出格式：NV12 (Y + interleaved UV)、NV21、YUV420P 等。">
+          <div class="node-label"><span class="dot"></span>Stage 10</div>
+          <div class="node-name">CSC 色彩空间转换</div>
+          <div class="node-desc">RGB→YUV BT.601/709，输出 NV12/NV21</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>管线顺序：</strong>BLC → DPC → LSC → Demosaic → AWB → CCM → Gamma → NR → Sharpen → CSC。具体顺序因 ISP 硬件架构而异，部分平台将 NR 分为 RAW 域和 YUV 域两级。</div>
+  </div>
+
+  <!-- Tab 4: BringUp 流程 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Sensor BringUp 标准流程</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="Step 1: 资料准备" data-mbody="必备资料：① Sensor Datasheet (寄存器手册、时序图) ② 原理图 (I2C 地址、GPIO、电源轨、MCLK) ③ 模组规格书 (分辨率、接口、FPC 定义) ④ 平台 CSI 手册 ⑤ 参考驱动代码。建议建立 checklist 逐项确认。">
+          <div class="node-label"><span class="dot"></span>Step 1</div>
+          <div class="node-name">资料准备</div>
+          <div class="node-desc">Datasheet · 原理图 · 模组规格 · 平台手册 · 参考代码</div>
+          <div class="node-detail">建立 Checklist: I2C 地址、电源序列、GPIO 定义、MCLK 频率、Lane 数</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 2: DTS 设备树" data-mbody="配置内容：① I2C 总线与地址 ② regulator (AVDD/DVDD/IOVDD) 与电压值 ③ GPIO (reset/pwdn/MCLK) ④ clocks (mclk 频率) ⑤ port/endpoint (CSI data-lanes、link-frequencies)。注意 pinctrl 与 active/sleep 状态切换。">
+          <div class="node-label"><span class="dot"></span>Step 2</div>
+          <div class="node-name">DTS 设备树</div>
+          <div class="node-desc">I2C · Regulator · GPIO · Clock · CSI Endpoint</div>
+          <div class="node-detail"><code>data-lanes = &lt;1 2 3 4&gt;</code> · <code>link-frequencies</code> · pinctrl</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 3: I2C 验证" data-mbody="验证步骤：① i2cdetect 扫描确认设备地址出现 ② 用 i2ctransfer/i2cget 读 Chip ID 寄存器 ③ 确认 probe 函数执行成功 (dmesg)。常见问题：地址错误 (7bit/8bit)、电源未上、reset 时序不对。">
+          <div class="node-label"><span class="dot"></span>Step 3</div>
+          <div class="node-name">I2C 通信验证</div>
+          <div class="node-desc">i2cdetect · Chip ID 读取 · probe 成功</div>
+          <div class="node-detail"><code>i2cdetect -y 2</code> · 7bit vs 8bit 地址 · 电源上电时序</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 4: MIPI 链路" data-mbody="配置要点：① Lane 数量与映射 (lane_swap) ② Settle Count (与 Sensor 输出速率匹配) ③ HS/LP 时钟模式 ④ CSI PHY 校准。调试手段：抓 SOF/EOF 中断、检查 CRC 错误计数、MIPI 错误寄存器。">
+          <div class="node-label"><span class="dot"></span>Step 4</div>
+          <div class="node-name">MIPI 链路调通</div>
+          <div class="node-desc">Lane 映射 · Settle Count · 时钟模式</div>
+          <div class="node-detail"><code>settle_cnt</code> 计算 · SOF/EOF IRQ · CRC Error Count</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 5: 测试图案" data-mbody="启用 Sensor 内置 Test Pattern (Color Bar/Gradient)：① 排除镜头与光线变量 ② 验证数据格式 (RAW10/12) ③ 检查分辨率与帧率 ④ 确认颜色排列 (RGGB/GRBG)。用 v4l2-ctl --stream-mmap 抓帧分析。">
+          <div class="node-label"><span class="dot"></span>Step 5</div>
+          <div class="node-name">测试图案验证</div>
+          <div class="node-desc">Color Bar · 数据格式 · 分辨率 · Bayer Order</div>
+          <div class="node-detail"><code>v4l2-ctl --set-ctrl test_pattern=1</code> · 抓 RAW 帧分析</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 6: 实际出图" data-mbody="关闭 Test Pattern，采集真实场景：① 检查分辨率正确 ② 颜色自然 (无偏色/条纹) ③ 多模式切换 (Preview/Capture/Video) ④ 帧率稳定。如有偏色排查 AWB/CCM 参数，条纹排查 timing/settle。">
+          <div class="node-label"><span class="dot"></span>Step 6</div>
+          <div class="node-name">实际图像采集</div>
+          <div class="node-desc">真实场景 · 颜色 · 多模式切换 · 帧率</div>
+          <div class="node-detail">偏色→AWB/CCM · 条纹→timing · 花屏→format mismatch</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 7: 功能完善与稳定性" data-mbody="完善项：① 曝光/增益 V4L2 ctrl ② 多分辨率模式 ③ hflip/vflip ④ 休眠唤醒 (suspend/resume) ⑤ 长时间压测 (72h+) ⑥ 热插拔 (如 USB Camera) ⑦ 错误恢复机制。">
+          <div class="node-label"><span class="dot"></span>Step 7</div>
+          <div class="node-name">功能完善与稳定性</div>
+          <div class="node-desc">V4L2 Ctrl · Suspend/Resume · 72h 压测</div>
+          <div class="node-detail">Exposure/Gain ctrl · 多模式 · 错误恢复 · 热插拔</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>核心原则：</strong>先控后流 — I2C 通了再调 CSI；先用 Test Pattern 锁定链路再采实景；每步验证后再进下一步，避免多变量同时调试。</div>
+  </div>
+
+  <!-- Tab 5: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板概览</div>
+    <div class="content-card">
+      <div class="section-title" style="margin-top:0">代码模板 · Sensor 驱动骨架</div>
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="驱动框架" data-mbody="整体结构：通过 i2c_driver 注册驱动，probe 中初始化 v4l2_subdev 并挂接 v4l2_subdev_ops；remove 释放资源。使用 media_entity_pads_init 建立 pad，注册 media entity；配合 pm_runtime 或系统 suspend 回调完成电源管理生命周期。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">驱动框架</div>
+          <div class="node-desc">v4l2_subdev + i2c_driver · probe/remove</div>
+          <div class="node-detail"><code>v4l2_subdev_ops</code> · <code>media_entity_pads_init</code> · PM</div>
+        </div>
+        <div class="node wide" data-mtitle="Sensor 操作集" data-mbody="实现 v4l2_subdev_video_ops（s_stream 开流关流）、pad_ops（set_fmt/get_fmt/enum_mbus_code）与 core_ops（可选）。s_stream 里写寄存器启动/停止输出；set_fmt 协商分辨率与像素码；通过 v4l2_ctrl_handler 提供 exposure、gain 等 s_ctrl。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">Sensor 操作集</div>
+          <div class="node-desc">video_ops / pad_ops / core_ops</div>
+          <div class="node-detail">stream on/off · set_fmt · enum_mbus_code · s_ctrl</div>
+        </div>
+        <div class="node wide" data-mtitle="电源与时钟序列" data-mbody="power_on：按序 regulator_bulk_enable 各电源轨，gpio 控制 reset/pwdn 满足 datasheet 时序，clk_prepare_enable MCLK。power_off 逆序关闭。注意上电延时与 reset 脉冲宽度，避免 Sensor 未就绪导致 I2C 无响应。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">电源与时钟序列</div>
+          <div class="node-desc">regulator · clk · GPIO reset/pwdn</div>
+          <div class="node-detail"><code>regulator_bulk_enable</code> · <code>clk_prepare_enable</code></div>
+        </div>
+        <div class="node wide" data-mtitle="I2C 寄存器访问" data-mbody="单字节可用 i2c_smbus_read_byte_data/write；批量初始化表可用 regmap 或循环 burst。init 序列常为大表连续写；probe 首步读 chip_id 寄存器比对，失败则打印错误并返回，避免误配其他器件。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">I2C 寄存器访问</div>
+          <div class="node-desc">i2c_smbus · regmap · 初始化表</div>
+          <div class="node-detail">burst 写表 · Chip ID 校验</div>
+        </div>
+      </div>
+      <div class="info-banner" style="margin-bottom:0">
+        <strong>模板文件：</strong><code>camera/03-Sensor驱动开发/05-sensor_template.c</code>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">调试排查速查</div>
+    <div class="content-card">
+      <div class="section-title" style="margin-top:0">疑难杂症 · 快速排查</div>
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="不出图" data-mbody="现象：执行 v4l2-ctl --stream-mmap 长时间无帧或 DQBUF 超时。排查顺序：i2ctransfer 确认 I2C 可读；检查 CSI link 与 settle；核对 sensor s_stream 后输出寄存器；内核里看 SOF/EOF 或错误计数中断是否触发。">
+          <div class="node-label"><span class="dot"></span>Debug</div>
+          <div class="node-name">不出图</div>
+          <div class="node-desc">无帧返回 · stream-mmap 卡住</div>
+        </div>
+        <div class="node wide" data-mtitle="花屏/绿屏" data-mbody="现象：有数据但条纹、整屏绿或色块错乱。排查：确认 Bayer order 与驱动/ISP 一致；RAW 位宽与 DT 匹配；行 stride 与 padding；用户态取图格式与内核 CAPTURE 格式一致，避免 ISP 输入输出格式错配。">
+          <div class="node-label"><span class="dot"></span>Debug</div>
+          <div class="node-name">花屏/绿屏</div>
+          <div class="node-desc">颜色异常 · 格式与 stride</div>
+        </div>
+        <div class="node wide" data-mtitle="帧率不稳" data-mbody="现象：实测 fps 波动或低于模式标称值。排查：示波器或时钟框架确认 MCLK；检查 PLL/HTS/VTS 与曝光行上限；垂直消隐 VBlank 是否过短导致带宽不足；多摄同开时总线竞争。">
+          <div class="node-label"><span class="dot"></span>Debug</div>
+          <div class="node-name">帧率不稳</div>
+          <div class="node-desc">fps 波动 · 带宽与时序</div>
+        </div>
+        <div class="node wide" data-mtitle="偏色" data-mbody="现象：整体偏红/偏蓝/偏绿，灰卡不正。排查：AWB 统计是否正常、R/B gain 是否饱和；CCM 矩阵与标定色温是否匹配当前光源；检查 LSC/Shading 是否未加载或错误。">
+          <div class="node-label"><span class="dot"></span>Debug</div>
+          <div class="node-name">偏色</div>
+          <div class="node-desc">白平衡与色彩矩阵</div>
+        </div>
+        <div class="node wide" data-mtitle="Suspend/Resume 异常" data-mbody="现象：休眠唤醒后不出图或首帧异常。排查：resume 是否完整重做 power_on 序列与寄存器初始化；CSI PHY 是否需重新校准或 link 重建；clock 与 regulator 引用计数是否正确释放。">
+          <div class="node-label"><span class="dot"></span>Debug</div>
+          <div class="node-name">Suspend/Resume 异常</div>
+          <div class="node-desc">唤醒后链路丢失</div>
+        </div>
+        <div class="node wide" data-mtitle="多摄切换" data-mbody="现象：前后摄切换黑屏、卡顿或偶现崩溃。排查：media pipeline 是否需显式 reset；子设备 unlink 与 vb2 队列停止顺序；互斥锁与异步枚举并发；切换时是否泄漏 dma-buf 或重复 stream on。">
+          <div class="node-label"><span class="dot"></span>Debug</div>
+          <div class="node-name">多摄切换</div>
+          <div class="node-desc">pipeline 与资源顺序</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">关键调试工具</div>
+    <div class="tip-card">
+      <strong>v4l2-ctl：</strong>流控制、格式枚举、<code>--stream-mmap</code> 抓帧与 ctrl 设置。<br>
+      <strong>media-ctl：</strong>查看 <code>/dev/mediaX</code> 拓扑，配置 pad link 与格式传播。<br>
+      <strong>yavta：</strong>高级 V4L2 测试（多 plane、特定 ioctl）。<br>
+      <strong>i2cdetect / i2cget：</strong>总线扫描、单寄存器读写验证通信。<br>
+      <strong>dmesg | grep cam/csi：</strong>过滤内核 camera、CSI 子系统日志定位 probe 与错误栈。
+    </div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Camera 快稳省 · 概要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · Camera 性能" data-mbody="ISP 处理链性能优化、Zero-copy pipeline、提升预览帧率并加速 3A 收敛。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快</div>
+          <div class="node-desc">ISP 链路与零拷贝提帧率，缩短 3A 闭环响应</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · Camera 可靠性" data-mbody="长时间预览与录像不丢帧，多摄并发、休眠恢复与 CSI 错误可恢复。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳</div>
+          <div class="node-desc">长稳预览录像、多摄并发、Suspend/Resume 与 CSI 恢复</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · Camera 功耗" data-mbody="Sensor 低功耗模式、ISP 动态降频、预览分辨率自适应，idle 快速 suspend。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省</div>
+          <div class="node-desc">Sensor/ISP 省电策略与预览降载，快速进入休眠</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card">详细内容请参阅独立知识库：<strong>bsp-快稳省/</strong></div>
+  </div>
+
+  <footer>Camera 驱动知识图谱 · <span>MIPI CSI-2 · V4L2 · ISP · BringUp</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

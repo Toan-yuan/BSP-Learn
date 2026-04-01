@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video 编解码知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">Knowledge Map</div>
+    <h1>Video 编解码知识图谱</h1>
+    <p class="subtitle">涵盖视频编解码原理、V4L2 M2M 框架、DMA-BUF 零拷贝与 VPU BringUp 全链路<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">6</span><span class="label">编码阶段</span></div>
+    <div class="stat"><span class="num">3</span><span class="label">M2M 核心组件</span></div>
+    <div class="stat"><span class="num">4</span><span class="label">缓冲共享模式</span></div>
+    <div class="stat"><span class="num">7</span><span class="label">BringUp 步骤</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">编解码原理</button>
+    <button type="button" class="tab-btn" role="tab">V4L2 M2M</button>
+    <button type="button" class="tab-btn" role="tab">Buffer 共享</button>
+    <button type="button" class="tab-btn" role="tab">BringUp 流程</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: 编解码原理 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">编码流水线（正向 · flow-row）</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:168px" data-mtitle="Raw 像素域" data-mbody="原始像素域承载未压缩的采样值，常见为 YUV420/NV12 或 RGB 平面格式，按宏块、CTU 或 slice 对齐。编码器在此完成色彩空间约定、边界填充与可选去噪，为块划分与运动估计提供一致的时间与空间参考网格，是整条压缩链路的能量与失真预算起点。">
+          <div class="node-label"><span class="dot"></span>Stage 1</div>
+          <div class="node-name">Raw 像素域</div>
+          <div class="node-desc">未压缩采样与块对齐</div>
+          <div class="node-detail">细节 <code>YUV420</code> <code>stride</code> <code>CTU</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:168px" data-mtitle="预测 Intra / Inter" data-mbody="帧内预测利用空间相关性在块内用相邻已重建像素外推当前块；帧间预测通过运动矢量从参考帧拷贝并求残差。混合编码标准在 I/P/B 帧上组合两种模式，使残差能量显著低于原始像素，是码率效率的核心来源之一。">
+          <div class="node-label"><span class="dot"></span>Stage 2</div>
+          <div class="node-name">预测</div>
+          <div class="node-desc">Intra / Inter 残差生成</div>
+          <div class="node-detail">细节 <code>MV</code> <code>ME</code> <code>参考帧</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:168px" data-mtitle="变换 DCT / 整数变换" data-mbody="对残差做二维 DCT 或可逆整数变换，将空间域能量集中到低频系数，便于后续量化丢弃主观不敏感分量。HEVC/AV1 还使用更大变换块与多种变换核；硬件实现常为蝶形流水线并与扫描顺序配合，为熵编码提供稀疏系数图样。">
+          <div class="node-label"><span class="dot"></span>Stage 3</div>
+          <div class="node-name">变换</div>
+          <div class="node-desc">DCT / 整数变换能量集中</div>
+          <div class="node-detail">细节 <code>DCT</code> <code>扫描</code> <code>TB</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:168px" data-mtitle="量化 QP" data-mbody="量化步长由 QP 控制，是有损压缩的主要旋钮：QP 越大系数归零越多、码率越低但块效应与模糊越明显。码率控制算法在帧级、CTU 级或场景切换时动态调整 QP，与缓冲占用和 VBV 模型联动，平衡瞬时码率与长期平均质量。">
+          <div class="node-label"><span class="dot"></span>Stage 4</div>
+          <div class="node-name">量化</div>
+          <div class="node-desc">QP 控制有损与码率</div>
+          <div class="node-detail">细节 <code>QP</code> <code>RC</code> <code>VBV</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:168px" data-mtitle="熵编码 CABAC" data-mbody="熵编码将量化系数、模式标志与运动信息映射为紧凑比特串。H.264/H.265 广泛使用 CABAC 上下文自适应二进制算术编码；VP9/AV1 则采用混合多符号编码与更并行友好的设计。VPU 中该阶段常与写回 DMA 紧耦合，决定输出码流的最终体积与语法合规性。">
+          <div class="node-label"><span class="dot"></span>Stage 5</div>
+          <div class="node-name">熵编码</div>
+          <div class="node-desc">CABAC / 多符号熵</div>
+          <div class="node-detail">细节 <code>CABAC</code> <code>syntax</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:168px" data-mtitle="Bitstream 码流" data-mbody="压缩结果封装为 NALU、OBU 或帧级容器，附带 SPS/PPS/VPS、序列头与可选 SEI。码流需满足 profile/level 约束以便解码器互操作。网络场景下常再封装为 RTP/FLV/MP4；硬件编码器输出环形缓冲中的 slice 或整帧，供协议栈或文件复用器消费。">
+          <div class="node-label"><span class="dot"></span>Stage 6</div>
+          <div class="node-name">Bitstream</div>
+          <div class="node-desc">NALU / OBU 与封装</div>
+          <div class="node-detail">细节 <code>NAL</code> <code>SPS</code> <code>OBU</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="relate"><strong>解码方向（反向）：</strong>码流经熵解码恢复系数与语法元素，再经反量化、反变换得到残差，与预测值相加形成重建像素；环路滤波（去块/SAO/CDEF）在标准环路内平滑块边界，最后输出显示用 YUV 或送入显示合成。</div>
+    <div class="info-banner">
+      <strong>标准差异速览：</strong><code>H.264/AVC</code> 宏块 16×16、CABAC/CAVLC，生态最成熟；<code>H.265/HEVC</code> 引入 CTU、更多帧内角度与 SAO，同码率画质更好但专利与复杂度更高；<code>VP9</code> 面向 Web 与开源栈，无宏块分区与 HEVC 对称但工具集不同；<code>AV1</code> 块划分更灵活、CDEF/胶片颗粒等工具强化压缩效率，编码复杂度显著高于前代，适合点播与带宽敏感场景。
+    </div>
+  </div>
+
+  <!-- Tab 2: V4L2 M2M -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">M2M 三层垂直数据路径</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node wide" data-mtitle="OUTPUT Queue" data-mbody="在 V4L2 memory-to-memory 设备上，OUTPUT 队列承载「送入硬件处理侧」的缓冲：解码时填入压缩 NAL/ES 缓冲，编码时填入待压缩的 YUV/NV12 平面。驱动通过 VIDIOC_REQBUFS、QBUF/DQBUF 与用户态交换索引；格式由 S_FMT 在对应队列上协商，需与 CAPTURE 侧像素格式或码流格式成对匹配，否则 STREAMON 会失败。">
+          <div class="node-label"><span class="dot"></span>M2M · Input</div>
+          <div class="node-name">OUTPUT Queue</div>
+          <div class="node-desc">用户提交待处理输入（码流或 Raw）</div>
+          <div class="node-detail">细节 <code>VIDIOC_QBUF</code> <code>V4L2_BUF_TYPE_VIDEO_OUTPUT</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="VPU Hardware" data-mbody="VPU 固件或硬连线状态机解析码流语法、调度片级/帧级流水线，完成运动补偿、变换与环路滤波等固定功能。现代 SoC 常含多核 VPU、独立 SRAM 与电源域；驱动负责时钟、reset、寄存器门控与中断聚合。部分平台将部分码流解析放在协处理器，主核仅做缓冲生命周期与 fence 同步。">
+          <div class="node-label"><span class="dot"></span>Accelerator</div>
+          <div class="node-name">VPU Hardware</div>
+          <div class="node-desc">硬件加速器执行编解码核心算子</div>
+          <div class="node-detail">细节 <code>IRQ</code> <code>firmware</code> <code>power domain</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node wide" data-mtitle="CAPTURE Queue" data-mbody="CAPTURE 队列产出「硬件处理结果」：解码后为 NV12/YUV 图像缓冲，编码后为 Annex-B/AVCC 等码流切片。用户通过 DQBUF 取走已消费帧并重新 QBUF 形成环形生产。时间戳与 sequence 字段用于 A/V 同步；多平面 API 需正确填写 plane offset 与 bytesused，以便与显示或网络栈零拷贝对接。">
+          <div class="node-label"><span class="dot"></span>M2M · Output</div>
+          <div class="node-name">CAPTURE Queue</div>
+          <div class="node-desc">取出解码图像或编码码流</div>
+          <div class="node-detail">细节 <code>V4L2_BUF_TYPE_VIDEO_CAPTURE</code> <code>timestamp</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>状态机与格式协商：</strong>典型顺序为打开设备 → 查询/设置 OUTPUT 与 CAPTURE 的 <code>pixelformat</code> 与分辨率 → 申请两侧缓冲 → 先 <code>STREAMON</code> OUTPUT 再 CAPTURE（或按驱动文档）→ QBUF 双边 → DQBUF 循环。若分辨率变化需 <code>VIDIOC_STREAMOFF</code>、重新协商 S_FMT 与 REQBUFS，避免队列深度与 plane 布局不一致导致内核报错。
+    </div>
+    <div class="tip-card"><strong>Stateful vs Stateless：</strong><strong>Stateful</strong> 解码器在内核/固件内维护参考帧与 DPB，用户主要喂压缩缓冲并取图像，适合封闭 SoC 栈；<strong>Stateless</strong> 将 slice 头、参考索引等以控制缓冲或 metadata 形式由用户态（如 VA-API/FFmpeg）提交，硬件只执行标量运算，灵活性高、利于上游统一，但用户态需完整实现解析与参考管理。选型影响驱动节点拓扑（单 M2M 节点 vs 解码器+请求 API）。</div>
+  </div>
+
+  <!-- Tab 3: Buffer 共享 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">采集编码上行</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:200px" data-mtitle="Camera" data-mbody="Sensor 与 ISP 通过 CSI 输出 RAW 或已处理 YUV，经 V4L2 视频节点导出帧缓冲。上行链路希望尽早固定为编码器接受的 NV12 等格式，减少色彩转换拷贝。Camera 驱动可将 vb2 缓冲导出为 dma_buf fd，供后续节点作为 importer 绑定，实现从采集到编码的同一块物理内存。">
+          <div class="node-label"><span class="dot"></span>Uplink</div>
+          <div class="node-name">Camera</div>
+          <div class="node-desc">采集源与首帧出口</div>
+          <div class="node-detail">细节 <code>VIDIOC_DQBUF</code> <code>export</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:200px" data-mtitle="ISP" data-mbody="ISP 完成 demosaic、降噪、色彩与缩放，使分辨率与编码 profile 对齐。若 ISP 与编码器同属 Media Controller 拓扑，可通过 dma-contiguous 或硬件直连减少 DDR 往返。软件上可通过 libcamera 或厂商 pipeline 描述链接，使单 buffer 经多个 entity 而不回拷到用户态。">
+          <div class="node-label"><span class="dot"></span>Process</div>
+          <div class="node-name">ISP</div>
+          <div class="node-desc">格式、分辨率与画质前处理</div>
+          <div class="node-detail">细节 <code>Media Controller</code> <code>link</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:200px" data-mtitle="Encoder" data-mbody="V4L2 M2M 编码器或厂商插件从 dma-buf 或 USERPTR 引用同一物理页，将 YUV 送入 VPU OUTPUT 队列，在 CAPTURE 侧产出码流缓冲。GStreamer、Android Codec2 等常在用户态持有 fd，通过协议传递至网络栈或 muxer，避免 mmap 全量拷贝。">
+          <div class="node-label"><span class="dot"></span>Encode</div>
+          <div class="node-name">Encoder</div>
+          <div class="node-desc">VPU 压缩为 ES / NAL</div>
+          <div class="node-detail">细节 <code>M2M</code> <code>dmabuf</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:200px" data-mtitle="Network" data-mbody="RTP/RTSP、WebRTC 或私有协议将编码码流切片发送。低延迟场景关注 MTU、FUs 分片与 FEC；零拷贝路径下 socket 或硬件 DMA 可直接从 VPU 输出环形区读取，减少 CPU 触摸。统计上需与码率控制闭环，防止发送侧堆积导致端到端延迟膨胀。">
+          <div class="node-label"><span class="dot"></span>Sink</div>
+          <div class="node-name">Network</div>
+          <div class="node-desc">传输与封装发送</div>
+          <div class="node-detail">细节 <code>RTP</code> <code>socket</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-title" style="margin-top:24px">播放解码下行</div>
+    <div class="content-card">
+      <div class="flow-row">
+        <div class="node compact" style="max-width:220px" data-mtitle="Network" data-mbody="下行从网络接收压缩包，经 jitter buffer 重组为连续 ES。解复用器将 NAL/OBU 写入环形缓冲或 dma-buf  backed 的 OUTPUT 队列，供解码器消费。关键是对齐 AU 边界与处理丢包 concealment，避免送入 VPU 的截断语法导致硬件挂起。">
+          <div class="node-label"><span class="dot"></span>Downlink</div>
+          <div class="node-name">Network</div>
+          <div class="node-desc">接收与抖动缓冲</div>
+          <div class="node-detail">细节 <code>jitter</code> <code>AU</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:220px" data-mtitle="Decoder" data-mbody="解码器 OUTPUT 入码流、CAPTURE 出 NV12/YUV。若显示栈支持 drm prime 或 dma-buf 导入，可将 CAPTURE 缓冲直接交给 KMS/Compositor 合成，跳过 GPU 纹理上传。多路解码需注意 VPU 会话数与参考帧显存占用，防止 OOM 或调度饿死。">
+          <div class="node-label"><span class="dot"></span>Decode</div>
+          <div class="node-name">Decoder</div>
+          <div class="node-desc">VPU 还原像素域</div>
+          <div class="node-detail">细节 <code>CAPTURE</code> <code>drm prime</code></div>
+        </div>
+        <span class="arrow-h">→</span>
+        <div class="node compact" style="max-width:220px" data-mtitle="Display" data-mbody="显示通路通过 DRM atomic commit、Wayland 或 SurfaceFlinger 将解码帧提交到面板。零拷贝要求格式、stride 与 modifier 与扫描输出一致；否则需 GPU blit。HDR 与色彩管理元数据需从码流 SEI 或容器侧同步到显示管线，避免色域错误。">
+          <div class="node-label"><span class="dot"></span>Present</div>
+          <div class="node-name">Display</div>
+          <div class="node-desc">合成与扫描输出</div>
+          <div class="node-detail">细节 <code>KMS</code> <code>modifier</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong>DMA-BUF 零拷贝原理：</strong>同一物理页由一个设备 <code>exporter</code>（如 Camera vb2 或 VPU）分配并导出 fd，另一设备作为 <code>importer</code> 通过 <code>dma_buf_attach</code> / <code>map_dma_buf</code> 获得可 DMA 的 scatter 表，CPU 可不触碰像素数据。<strong>四种常见共享模式：</strong><code>MMAP</code>（内核映射到用户态）、<code>USERPTR</code>（用户态指针由驱动 pin）、<code>DMABUF</code>（fd 跨设备传递）、<code>dmabuf-heaps / CMA</code>（统一堆分配再导出）。一致性由 cache 维护操作与硬件 snoop 保证。
+    </div>
+  </div>
+
+  <!-- Tab 4: BringUp -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">VPU BringUp 七步</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="Step 1: 资料准备" data-mbody="收集 TRM 中 VPU 章节、时钟树、电源域与中断号；获取固件二进制及版本矩阵；准备标准测试码流（不同 profile、分辨率、B 帧比例）与编码 golden。确认 IOMMU 与带宽预算，建立问题单模板，便于回归记录。与 BSP 对齐是否需安全世界加载或签名固件，避免后期阻塞。">
+          <div class="node-label"><span class="dot"></span>Step 1</div>
+          <div class="node-name">资料准备</div>
+          <div class="node-desc">手册、固件矩阵、标准码流与带宽评估</div>
+          <div class="node-detail">细节 <code>TRM</code> <code>firmware</code> <code>bitstream</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 2: DTS" data-mbody="在设备树声明 VPU 节点：reg 物理区间、interrupts、clocks、resets、power-domains、iommus。若为子设备拆分编码/解码，需多个 compatible 与共享资源说明。验证 dmesg 中 probe 顺序与 pinctrl 默认状态，确保上电时序与参考设计一致，避免硬件未就绪导致的 MMIO 读写异常。">
+          <div class="node-label"><span class="dot"></span>Step 2</div>
+          <div class="node-name">DTS</div>
+          <div class="node-desc">寄存器、中断、时钟、复位与 IOMMU</div>
+          <div class="node-detail">细节 <code>power-domains</code> <code>iommus</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 3: 固件加载" data-mbody="按驱动接口通过 request_firmware 或早期 bootloader 将微码载入 VPU IRAM；核对版本号与哈希，防止混用 BSP 包。观察加载完成中断与就绪寄存器，失败时检查时钟门控与复位释放顺序。若支持多固件槽位，记录解码/编码分别使用的 image id，便于 OTA 升级策略。">
+          <div class="node-label"><span class="dot"></span>Step 3</div>
+          <div class="node-name">固件加载</div>
+          <div class="node-desc">request_firmware 与就绪握手</div>
+          <div class="node-detail">细节 <code>request_firmware</code> <code>MCU</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 4: 解码验证" data-mbody="使用 v4l2-ctl、GStreamer 或 ffmpeg 对 H.264/H.265/VP9/AV1 样片做单路解码，检查首帧出图、花屏、绿屏与内存泄漏。覆盖错误 resilience：随机丢包、截断 NAL，确认驱动恢复路径。记录每路 profile 的最大宏块/CTU 速率，对照 datasheet 标称能力，为后续多路预留 headroom。">
+          <div class="node-label"><span class="dot"></span>Step 4</div>
+          <div class="node-name">解码验证</div>
+          <div class="node-desc">功能、profile 与错误恢复</div>
+          <div class="node-detail">细节 <code>v4l2-ctl</code> <code>ffmpeg</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 5: 编码验证" data-mbody="配置 CBR/VBR、GOP、B 帧数量与 preset，输出码流用软件解码器回环对比 PSNR/SSIM 或主观观感。检查 SEI、AUD、repeat-headers 等开关对播放器兼容性的影响。验证动态码率切换与强制 I 帧是否触发热复位或队列卡死，确保 IOCTL 错误码与文档一致。">
+          <div class="node-label"><span class="dot"></span>Step 5</div>
+          <div class="node-name">编码验证</div>
+          <div class="node-desc">RC、GOP 与码流兼容性</div>
+          <div class="node-detail">细节 <code>CBR</code> <code>GOP</code> <code>SEI</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 6: 性能调优" data-mbody="测试峰值 FPS、4K/8K 同时解码路数、编码码率上限与 DDR 带宽占用；用 perf 与 ftrace 观察 IRQ 延迟与 vb2 等待时间。调节工作队列深度、CMA 预留大小与 ION/dmabuf 池，减少分配失败。对热节流与 DVFS 联动做压测，确认降频后是否仍满足实时约束。">
+          <div class="node-label"><span class="dot"></span>Step 6</div>
+          <div class="node-name">性能调优</div>
+          <div class="node-desc">吞吐、延迟与内存池</div>
+          <div class="node-detail">细节 <code>CMA</code> <code>DVFS</code> <code>IRQ</code></div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Step 7: 稳定性" data-mbody="执行 24~72 小时循环编解码、反复插拔、休眠唤醒与进程崩溃后设备节点恢复测试。监控 dmesg 中的 timeout、watchdog 与 IOMMU fault；对固件 hang 建立软复位与 dump 路径。形成发布 checklist：版本号、已知限制、最大并发与安全 CVE 修复记录，便于量产与后续维护。">
+          <div class="node-label"><span class="dot"></span>Step 7</div>
+          <div class="node-name">稳定性</div>
+          <div class="node-desc">长稳、恢复与发布清单</div>
+          <div class="node-detail">细节 <code>suspend</code> <code>watchdog</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>建议：</strong>先单路解码再开编码，变量最少；固件与内核驱动版本严格锁定；任何格式协商变更后完整跑一遍解码+编码 smoke，避免隐性回归。</div>
+  </div>
+
+  <!-- Tab 5: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · V4L2 M2M 解码器骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="M2M 设备注册" data-mbody="在 probe 中调用 v4l2_m2m_init 取得 m2m_dev，配合 video_register_device 暴露用户态节点并挂接 v4l2_file_operations。为 OUTPUT（压缩码流入口）与 CAPTURE（解码图像出口）分别初始化 vb2_queue：设置 buf_struct_size、内存模型、timestamp 类型及驱动私有数据，保证两侧队列深度、plane 布局与 S_FMT 协商一致后再 streamon，避免注册顺序错误导致 -EBUSY 或格式不匹配。">
+          <div class="node-label"><span class="dot"></span>Template</div>
+          <div class="node-name">M2M 设备注册</div>
+          <div class="node-desc">v4l2_m2m_init、video_register_device、双队列 vb2 初始化</div>
+          <div class="node-detail">细节 <code>v4l2_m2m_init</code> <code>video_register_device</code> <code>OUTPUT/CAPTURE</code></div>
+        </div>
+        <div class="node compact" data-mtitle="解码操作集" data-mbody="实现 v4l2_m2m_ops：device_run 在硬件可执行时将 job 提交给固件；job_ready 判断 OUTPUT/CAPTURE 是否均有可用缓冲；job_abort 在错误或 STREAMOFF 时撤销进行中的任务。通过 VIDIOC_DECODER_CMD（START/STOP/PAUSE 等）与 drain、flush 协同，处理 EOS、seek 与分辨率变化时的管线排空，防止内核侧队列与固件内部位流解析状态不一致。">
+          <div class="node-label"><span class="dot"></span>Ops</div>
+          <div class="node-name">解码操作集</div>
+          <div class="node-desc">device_run / job_ready / job_abort 与 decoder_cmd</div>
+          <div class="node-detail">细节 <code>vidioc_decoder_cmd</code> <code>drain</code> <code>flush</code></div>
+        </div>
+        <div class="node compact" data-mtitle="缓冲管理" data-mbody="补齐 vb2_ops：queue_setup 按格式与分辨率分配 plane；buf_prepare 填充 bytesused、物理地址与硬件对齐约束；buf_queue 将缓冲送入 M2M 调度；start_streaming / stop_streaming 与电源、时钟门控联动。启用 V4L2_MEMORY_DMABUF 时完成 dma_buf_attach、map_dma_buf 与缓存一致性维护，实现从 demuxer 或别的 V4L2 节点导入 fd 的零拷贝路径。">
+          <div class="node-label"><span class="dot"></span>VB2</div>
+          <div class="node-name">缓冲管理</div>
+          <div class="node-desc">vb2_ops 全链路 · DMA-BUF import</div>
+          <div class="node-detail">细节 <code>queue_setup</code> <code>buf_queue</code> <code>DMABUF</code></div>
+        </div>
+        <div class="node compact" data-mtitle="固件与中断" data-mbody="使用 request_firmware 将 VPU 微码载入 IRAM/DDR 可执行区，校验版本与签名后释放复位线并轮询就绪寄存器。注册 IRQ 处理帧完成、bitstream 消费完成、错误与超时事件；在 fault 路径执行软复位、清空 vb2 队列并向上返回明确错误码，配合 debugfs 记录最后 fault 原因，便于现场与长稳问题关联分析。">
+          <div class="node-label"><span class="dot"></span>FW / IRQ</div>
+          <div class="node-name">固件与中断</div>
+          <div class="node-desc">固件加载 · 帧完成 IRQ · 错误恢复</div>
+          <div class="node-detail">细节 <code>request_firmware</code> <code>IRQ</code> <code>recovery</code></div>
+        </div>
+      </div>
+      <div class="info-banner">
+        <strong>模板文件：</strong><code>video/03-编解码驱动开发/04-vpu_decoder_template.c</code>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node compact" data-mtitle="解码花屏" data-mbody="优先核对参考帧列表与 POC 顺序是否与码流一致，Stateful 路径检查 DPB bumping 与释放时机。对比固件 release note 与当前版本，排除已知解码器 bug。用 ffprobe/ffmpeg 做软件解码对照，判断是否为码流截断或网络丢包；检查 stride、crop 与像素格式协商是否与显示链路一致。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">解码花屏</div>
+          <div class="node-desc">参考帧 · DPB · 固件版本 · 码流损坏</div>
+          <div class="node-detail">细节 <code>DPB</code> <code>参考帧</code></div>
+        </div>
+        <div class="node compact" data-mtitle="编码码率失控" data-mbody="检查 RC 算法参数：CBR 与 VBR 的目标码率、峰值码率、最小/最大 QP 是否与 HRD/VBV 模型一致。确认初始缓冲 fullness、GOP 与 B 帧比例没有导致瞬时溢出。排除应用层重复 QBUF 或时间戳异常造成的码控误判；必要时抓编码器寄存器或固件统计对比设定值。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">编码码率失控</div>
+          <div class="node-desc">RC · CBR/VBR · QP · HRD buffer</div>
+          <div class="node-detail">细节 <code>RC</code> <code>HRD</code></div>
+        </div>
+        <div class="node compact" data-mtitle="音视频不同步" data-mbody="核对 V4L2 缓冲 timestamp 与 clock 源（MONOTONIC、REALTIME 或外部时钟）是否在整条 pipeline 一致。理解 B 帧场景下 DTS 与 PTS 的偏置及重排延迟。检查容器 mux 时间基、start_time 与 seek 后首个 AU 的 PTS 是否被错误缩放；GStreamer/ffmpeg 的同步模式也需与显示刷新对齐。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">音视频不同步</div>
+          <div class="node-desc">PTS · 时钟 · DTS/PTS · mux</div>
+          <div class="node-detail">细节 <code>timestamp</code> <code>mux</code></div>
+        </div>
+        <div class="node compact" data-mtitle="4K 解码卡顿" data-mbody="估算每帧读写带宽与多路参考帧占用，确认 DDR 频率与通道配置是否足够；排查 IOMMU 映射失败或 bounce 导致性能崩溃。优先验证 DMA-BUF/PRIME 零拷贝是否贯通，避免 CPU memcpy YUV。观察 IRQ 间隔与 vb2 等待队列长度，区分是带宽瓶颈还是调度/锁竞争。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">4K 解码卡顿</div>
+          <div class="node-desc">带宽 · DDR · IOMMU · Zero-copy</div>
+          <div class="node-detail">细节 <code>DMA-BUF</code> <code>IOMMU</code></div>
+        </div>
+        <div class="node compact" data-mtitle="Secure 解码失败" data-mbody="确认 TrustZone 侧密钥、许可证与 TA 版本已正确部署；secure buffer 必须在受信堆上分配且仅允许硬件与授权进程 map。检查 CP（Content Protection）通道与显示链路 HDCP 状态是否匹配；部分平台要求解码与显示在同一安全会话内完成帧传递。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">Secure 解码失败</div>
+          <div class="node-desc">TrustZone · secure buffer · CP</div>
+          <div class="node-detail">细节 <code>TrustZone</code> <code>CP</code></div>
+        </div>
+        <div class="node compact" data-mtitle="Suspend 后解码异常" data-mbody="resume 后必须按顺序重新上电、加载固件并等待就绪握手，不可假设休眠前上下文仍有效。将会话级状态（参考帧基址、内部缓存、RC 状态）在 suspend 前保存并在 resume 后恢复，或与用户态约定重新 open。检查电源域是否被误关导致寄存器丢失，以及 clock/reset 是否与显示子系统恢复顺序一致。">
+          <div class="node-label"><span class="dot"></span>Issue</div>
+          <div class="node-name">Suspend 后解码异常</div>
+          <div class="node-desc">固件重载 · context 保存恢复 · 电源域</div>
+          <div class="node-detail">细节 <code>resume</code> <code>power domain</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">关键调试工具</div>
+    <div class="content-card">
+      <div class="tip-card" style="margin-top:0"><strong>命令与入口：</strong><code>v4l2-ctl --list-devices</code> / <code>--stream-mmap</code> 枚举与抓流；<strong>ffmpeg/ffprobe</strong> 做码流结构与时间戳分析；<strong>gst-launch-1.0</strong> 拼 pipeline 快速验证 M2M 节点；<strong>dmesg | grep venus/vcodec</strong> 过滤驱动与固件日志；<strong>/sys/kernel/debug/vcodec</strong>（路径因平台而异）查看寄存器与内部统计。</div>
+    </div>
+  </div>
+
+  <!-- Tab 6: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Video 快稳省 · 摘要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · 编解码性能" data-mbody="面向实时与吞吐：Zero-copy DMA-BUF 贯穿 Camera→ISP→Encoder→Mux 减少 memcpy；VPU 固件层面启用多 slice / pipeline 并行；DDR 带宽预留（icc_set_bw）保证 4K 不掉帧；Secure 解码路径需 TrustZone buffer 直通避免额外拷贝。完整方法论见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快 · 编解码性能</div>
+          <div class="node-desc">Zero-copy · VPU 并行 · DDR 带宽预留 · 4K 实时</div>
+          <div class="node-detail"><code>DMA-BUF</code> · <code>icc_set_bw</code> · Secure path · Multi-slice</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · 编解码稳定性" data-mbody="保障长时间录制与播放不崩：VPU 固件错误恢复（watchdog + session reset）；DPB 管理与参考帧生命周期严格配对；vb2 buffer 状态机防止 UAF 和泄漏；多实例并发时资源隔离与超限拒绝。详见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳 · 编解码稳定性</div>
+          <div class="node-desc">固件恢复 · DPB 管理 · vb2 状态机 · 多实例隔离</div>
+          <div class="node-detail"><code>watchdog</code> · Session reset · Buffer lifecycle · 并发限制</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · 编解码功耗" data-mbody="降低算力与带宽：优先硬件编解码替代 CPU 软解；VPU 空闲时 runtime PM 关断时钟与电源域；DDR 带宽按实际分辨率/帧率动态调节而非固定最高；低分辨率场景降 Gear 省电。延伸阅读：bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省 · 编解码功耗</div>
+          <div class="node-desc">硬件优先 · Runtime PM · 带宽动态调节 · 降 Gear</div>
+          <div class="node-detail"><code>pm_runtime</code> · DVFS · 带宽按需 · 低功耗模式</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>延伸阅读：</strong>详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>Video 编解码知识图谱 · <span>V4L2 M2M · DMA-BUF · VPU BringUp</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USB 接口知识图谱</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0a14;--surface:#16121f;--surface2:#1e1829;--border:rgba(255,120,180,.12);
+  --pink:#ff6b9d;--pink-light:#ffa0c4;--pink-glow:rgba(255,107,157,.25);
+  --pink-deep:#d4467a;--accent:#ff9ed8;--accent2:#c084fc;
+  --text:#f0e6f0;--dim:#9888a8;--white:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(255,107,157,.08),transparent 70%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(192,132,252,.06),transparent 60%);pointer-events:none;z-index:0}
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--pink),var(--accent2));color:#fff;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:4px 16px;border-radius:20px;margin-bottom:12px;text-transform:uppercase}
+header h1{font-family:'Orbitron','Noto Sans SC',sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.4rem);background:linear-gradient(135deg,var(--pink),var(--pink-light),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.04em;margin-bottom:8px}
+header .subtitle{color:var(--dim);font-size:.95rem;line-height:1.6}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 24px}
+.tab-btn{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:500;padding:8px 22px;border-radius:24px;background:var(--surface);color:var(--dim);border:1px solid var(--border);cursor:pointer;transition:all .35s ease;letter-spacing:.5px}
+.tab-btn:hover{color:var(--pink-light);border-color:var(--pink);background:var(--surface2)}
+.tab-btn.active{background:linear-gradient(135deg,var(--pink),var(--pink-deep));color:#fff;border-color:var(--pink);box-shadow:0 4px 20px var(--pink-glow)}
+.tab-panel{display:none;animation:fadeSlide .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--pink);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;padding-left:12px;border-left:3px solid var(--pink)}
+.content-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;position:relative;overflow:hidden}
+.content-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--pink),var(--accent2),transparent)}
+.layer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch;margin-bottom:6px}
+.arrow-down{display:flex;justify-content:center;padding:6px 0;font-size:18px;opacity:.5}
+.arrow-down::before{content:'';display:block;width:2px;height:16px;background:linear-gradient(to bottom,var(--pink),transparent);margin:0 auto}
+.arrow-h{color:var(--pink);font-size:18px;opacity:.4;padding:0 4px;align-self:center;font-family:'Orbitron',sans-serif}
+.flow-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:12px 0}
+.node{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .35s ease;min-width:0;flex:1 1 auto;max-width:300px;position:relative}
+.node::after{content:'';position:absolute;inset:0;border-radius:12px;opacity:0;transition:opacity .35s;background:linear-gradient(135deg,rgba(255,107,157,.06),rgba(192,132,252,.04))}
+.node:hover{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 8px 30px var(--pink-glow)}
+.node:hover::after{opacity:1}
+.node-label{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--pink);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.node-label .dot{width:6px;height:6px;border-radius:50%;background:var(--pink);display:inline-block;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.node-name{font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.node-desc{font-size:13px;color:var(--dim);line-height:1.5}
+.node-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--dim);line-height:1.6}
+.node-detail code{background:rgba(255,107,157,.1);color:var(--pink-light);padding:1px 5px;border-radius:4px;font-size:11px;font-family:'Orbitron',monospace}
+.node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node.compact{max-width:none;flex:none}
+.node.wide{max-width:none}
+.flow-label{text-align:center;color:var(--dim);font-size:12px;margin:8px 0;font-style:italic}
+.info-banner{background:linear-gradient(135deg,rgba(255,107,157,.08),rgba(192,132,252,.06));border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:16px 0;font-size:13px;color:var(--dim);line-height:1.7}
+.info-banner strong{color:var(--pink)}
+.info-banner code{background:rgba(255,107,157,.12);color:var(--pink-light);padding:1px 5px;border-radius:3px;font-size:12px}
+.tip-card{margin-top:16px;padding:16px 20px;background:var(--surface);border-left:3px solid var(--pink);border-radius:0 12px 12px 0;color:var(--dim);font-size:13px;line-height:1.7;position:relative}
+.tip-card::before{content:'TIP';position:absolute;top:-10px;left:12px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;color:var(--pink);background:var(--bg);padding:0 6px;letter-spacing:1px}
+.tip-card strong{color:var(--pink-light)}
+.stats-bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;text-align:center;min-width:100px}
+.stat .num{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--pink);display:block}
+.stat .label{font-size:11px;color:var(--dim);margin-top:4px}
+.relate{font-size:13px;color:var(--dim);text-align:center;margin:12px 0;line-height:1.6;padding:10px;background:rgba(255,107,157,.04);border-radius:8px}
+.relate strong{color:var(--pink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,8,18,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-card{position:relative;background:var(--surface);border:1px solid var(--pink);border-radius:16px;padding:28px 32px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(255,107,157,.15)}
+.modal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--pink),var(--accent2))}
+.modal-title{font-family:'Orbitron',sans-serif;color:var(--pink);font-size:18px;margin-bottom:14px;padding-right:28px;letter-spacing:1px}
+.modal-body{color:var(--text);line-height:1.8;font-size:14px}
+.modal-close{position:absolute;top:14px;right:18px;color:var(--dim);cursor:pointer;font-size:22px;line-height:1;border:0;background:0;padding:4px;transition:color .2s}
+.modal-close:hover{color:var(--pink)}
+footer{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+footer span{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="badge">KNOWLEDGE MAP</div>
+    <h1>USB 接口知识图谱</h1>
+    <p class="subtitle">涵盖 USB 协议架构、Linux Host/Gadget 框架、数据传输类型与 Type-C/PD<br>点击任意节点查看详细说明</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="num">4</span><span class="label">USB 版本</span></div>
+    <div class="stat"><span class="num">4</span><span class="label">传输类型</span></div>
+    <div class="stat"><span class="num">3</span><span class="label">框架角色</span></div>
+    <div class="stat"><span class="num">5</span><span class="label">Class 驱动</span></div>
+  </div>
+
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" role="tab">USB 系统架构</button>
+    <button type="button" class="tab-btn" role="tab">Linux USB 框架</button>
+    <button type="button" class="tab-btn" role="tab">数据传输类型</button>
+    <button type="button" class="tab-btn" role="tab">Type-C 与 PD</button>
+    <button type="button" class="tab-btn" role="tab">实战工具箱</button>
+    <button type="button" class="tab-btn" role="tab">快稳省</button>
+  </nav>
+
+  <!-- Tab 1: USB 系统架构 -->
+  <div class="tab-panel active" role="tabpanel">
+    <div class="section-title">物理与逻辑拓扑（垂直三层）</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="Host Controller（主机控制器）" data-mbody="主机控制器负责帧与微帧调度、根端口管理与传输描述符排队，是整条 USB 树的起点。EHCI 专司 USB 2.0 High-Speed，xHCI 统一接管 USB 2.0/3.x 并支持协议路由与多流，DWC3 常见于移动 SoC，可在 DRD 下切换 Host/Device 并与 PHY 紧耦合。驱动在内核中对应 HCD 层，向上通过 USB Core 暴露通用设备模型。">
+          <div class="node-label"><span class="dot"></span>Tier 1</div>
+          <div class="node-name">Host Controller</div>
+          <div class="node-desc">EHCI / xHCI / DWC3 等根控制器</div>
+          <div class="node-detail">帧调度 · 根端口 · <code>HCD</code> · HS/SS 路由 · DRD 绑定</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Hub（集线器，可选）" data-mbody="Hub 在单一上游端口与多个下游端口之间复制信号与电源预算，可串联扩展拓扑但受层级与电气规范限制。它参与速度协商（低速/全速/高速分离器）、端口状态机与远程唤醒汇聚；自供电与总线供电 Hub 的每端口电流能力直接影响下游设备能否稳定枚举。开发调试时常通过 Hub 隔离电气问题或抓取链路层行为。">
+          <div class="node-label"><span class="dot"></span>Tier 2</div>
+          <div class="node-name">Hub（可选）</div>
+          <div class="node-desc">端口扩展、电源与速度中继</div>
+          <div class="node-detail">TT · 端口状态 · 供电预算 · Tier 限制 · 远程唤醒</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Device / Function（设备与功能）" data-mbody="设备是总线上的寻址端点集合，可包含一个或多个接口与备用设置，每个功能对应类驱动所绑定的逻辑实体。复合设备在单一 USB 地址下暴露多个接口（如 UVC+UAC）。设备通过描述符报告能力，在端点上承载控制、批量、中断或等时传输；嵌入式场景下同一 SoC 也可通过 Gadget 栈软件模拟多个 Function。">
+          <div class="node-label"><span class="dot"></span>Tier 3</div>
+          <div class="node-name">Device（Function）</div>
+          <div class="node-desc">端点、接口、配置与类功能</div>
+          <div class="node-detail"><code>bcdUSB</code> · 接口/备用设置 · 复合设备 · 端点类型</div>
+        </div>
+      </div>
+    </div>
+    <div class="relate">
+      <strong>Host 模式：</strong>由主机控制器发起调度、完成枚举并分配地址与配置，所有传输以主机为时基。<strong>Device 模式：</strong>设备响应标准请求与类请求，在端点 0 完成控制传输，数据阶段遵循主机分配的带宽与间隔。<strong>OTG：</strong>通过 ID 线或协议判断默认主从，可在连接瞬间协商谁担任 Host。<strong>DRD（Dual-Role Device）：</strong>硬件支持 Host/Device 双角色，常配合 Type-C 的 CC/PD 与内核 <code>role_switch</code> 或控制器固件策略在运行时切换数据与供电角色。
+    </div>
+  </div>
+
+  <!-- Tab 2: Linux USB 框架 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Host 栈（自上而下）</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="USB Core（核心子系统）" data-mbody="USB Core 提供设备对象、URB 生命周期、配置/接口/端点的通用抽象，并协调 HCD 与设备驱动之间的回调。它处理枚举状态机、 sysfs 属性、电源管理与 hub 事件分发，是 Host 侧所有具体控制器与类驱动的交汇点。没有 Core 层，各 HCD 将无法以统一模型向 storage、HID 等驱动暴露一致的 API。">
+          <div class="node-label"><span class="dot"></span>Host L1</div>
+          <div class="node-name">USB Core</div>
+          <div class="node-desc">设备模型、URB、枚举与 sysfs</div>
+          <div class="node-detail"><code>usb_submit_urb</code> · 配置解析 · PM · Hub 事件</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="HCD（Host Controller Driver）" data-mbody="HCD 将 USB Core 的通用请求映射为具体硬件环形队列或事件环操作，实现带宽与微帧预算的落地。EHCI/xHCI 等驱动负责门铃、TRB、TD 与错误恢复；xHCI 还支持 USB 3.x 流与协议路由。HCD 与 PHY/时钟电源域紧密相关，suspend/resume 与运行时 PM 常在此层与平台代码协作。">
+          <div class="node-label"><span class="dot"></span>Host L2</div>
+          <div class="node-name">HCD</div>
+          <div class="node-desc">主机控制器硬件抽象</div>
+          <div class="node-detail">EHCI · xHCI · DWC3 Host · 错误恢复 · PM</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="控制器实例（EHCI / xHCI / DWC3）" data-mbody="具体 IP 驱动绑定 PCI/ACPI/OF 资源，初始化寄存器与 PHY，向 HCD 框架注册。xHCI 常作为根复合体管理 USB2/3 端口；DWC3 在 DRD SoC 上需正确配置 USB3 PHY、USB2 PHY 与角色切换。调试手段包括 tracepoint、动态 debug 与 xhci/ehci 寄存器 dump，用于定位链路训练或传输环停滞问题。">
+          <div class="node-label"><span class="dot"></span>Host L3</div>
+          <div class="node-name">EHCI / xHCI / DWC3</div>
+          <div class="node-desc">片上 USB 主机 IP 驱动实例</div>
+          <div class="node-detail">PCI/DT · PHY · 端口路由 · DRD 寄存器</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Class Driver（类驱动）" data-mbody="类驱动按接口匹配 <code>bInterfaceClass</code> 等描述符，实现 Mass Storage、HID、UAC、UVC 等标准协议语义。它们通过 bulk/interrupt/isoc 端点与用户态或 ALSA/V4L2 子系统衔接；复合设备上常有多驱动并存。厂商扩展可通过 Vendor Class 或额外接口共存，调试需同时关注端点 STALL 与类特定请求码。">
+          <div class="node-label"><span class="dot"></span>Host L4</div>
+          <div class="node-name">Class Driver</div>
+          <div class="node-desc">Storage / HID / UAC / UVC 等</div>
+          <div class="node-detail"><code>usb-storage</code> · <code>hid</code> · <code>snd-usb-audio</code> · <code>uvcvideo</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">Gadget 栈（设备侧）</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="ConfigFS / FunctionFS" data-mbody="ConfigFS 允许用户态或启动脚本动态组合 Gadget 配置：创建功能目录、写入字符串与端点参数并链接到配置，无需重新编译内核模块。FunctionFS 将部分端点与用户态进程打通，便于实现 MTP、ADB 协议栈或自定义协议。二者与 libcomposite 协同，降低嵌入式产品迭代成本，但需注意 UDC 绑定顺序与配置描述符一致性。">
+          <div class="node-label"><span class="dot"></span>Gadget L1</div>
+          <div class="node-name">ConfigFS / FunctionFS</div>
+          <div class="node-desc">用户态组合配置与端点通道</div>
+          <div class="node-detail"><code>configfs-gadget</code> · <code>ffs</code> · 动态 Function</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="UDC（USB Device Controller）驱动" data-mbody="UDC 驱动管理设备控制器的端点 FIFO、DMA 与 IRQ，将 Gadget 层提交的请求转化为硬件传输描述符。它向上注册 <code>usb_gadget</code> 操作表，向下处理断开、复位、远程唤醒与零长度包边界。SoC 上 UDC 常与 OTG 控制器复用，需与 extcon/Type-C 驱动协商何时进入 device 模式并供电。">
+          <div class="node-label"><span class="dot"></span>Gadget L2</div>
+          <div class="node-name">UDC</div>
+          <div class="node-desc">设备控制器与 DMA/IRQ</div>
+          <div class="node-detail"><code>gadget_driver</code> · 端点使能 · 复位处理</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="Gadget Functions（ADB / MTP / RNDIS 等）" data-mbody="Gadget Function 内核模块实现具体 USB 类或厂商协议：ADB 通过 FunctionFS 与用户守护进程交互；MTP 暴露存储与对象句柄；RNDIS 将以太网帧封装在 USB 上供 USB 网络共享。多个 Function 可挂入同一配置形成复合设备，但需合理分配端点数量与带宽，避免与主机侧驱动期望的接口布局不一致。">
+          <div class="node-label"><span class="dot"></span>Gadget L3</div>
+          <div class="node-name">Gadget Functions</div>
+          <div class="node-desc">ADB · MTP · RNDIS 等协议实现</div>
+          <div class="node-detail"><code>g_android</code> · <code>usb_f_mtp</code> · <code>usb_f_rndis</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-banner">
+      <strong>USB Core 的角色：</strong>在 Host 侧，Core 维护通用设备树与 URB 调度语义，是 HCD 与类驱动之间的唯一稳定契约；在 Device 侧，复合栈通过 <code>libcomposite</code> 与 Core 共享描述符与请求处理模式。理解 Core 有助于同时调试「主机枚举失败」与「Gadget 描述符不被识别」两类问题，二者往往共享对标准请求与端点状态的同一套语义。
+    </div>
+  </div>
+
+  <!-- Tab 3: 数据传输类型 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">四种传输类型（node-grid）</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="Control（控制传输）" data-mbody="控制传输在端点 0 上完成，是所有设备必须支持的带握手与重试的机制，用于枚举阶段的 GetDescriptor、SetAddress、SetConfiguration 等标准请求。它由 Setup、可选 Data、Status 三阶段组成，保证配置过程可靠；带宽占用小但延迟不确定取决于总线负载。类驱动也常用控制传输下发厂商扩展命令或查询状态寄存器。">
+          <div class="node-label"><span class="dot"></span>Type</div>
+          <div class="node-name">Control</div>
+          <div class="node-desc">端点 0、枚举与标准/类请求</div>
+          <div class="node-detail">Setup 8 字节 · ACK/NAK/STALL · 保证送达语义</div>
+        </div>
+        <div class="node wide" data-mtitle="Bulk（批量传输）" data-mbody="批量传输不保证固定延迟，但在错误时通过重试尽力可靠交付，适合大块数据且对实时性不敏感的场景，如 U 盘、打印机、串口桥。USB 3.x 下 bulk 享有更多并行流与更大突发；主机调度在可用带宽内填充，故吞吐量高但抖动明显。调试时若出现超时，常与端点 halt、STALL 或电源管理挂起有关。">
+          <div class="node-label"><span class="dot"></span>Type</div>
+          <div class="node-name">Bulk</div>
+          <div class="node-desc">大块数据、尽力可靠、高吞吐</div>
+          <div class="node-detail">Storage · Printer · CDC Data · 重试与流</div>
+        </div>
+        <div class="node wide" data-mtitle="Interrupt（中断传输）" data-mbody="中断传输以固定轮询间隔保证有界延迟上限，用于小数据量、低频但需及时上报的事件，如 HID 报告、键盘鼠标状态、Hub 状态变更。全速/低速设备通过事务间隔表达轮询周期；高速设备可用更短微帧粒度。主机按 bInterval 预留预算，设备不可超过描述符承诺的速率，否则会造成端点竞争或丢报告。">
+          <div class="node-label"><span class="dot"></span>Type</div>
+          <div class="node-name">Interrupt</div>
+          <div class="node-desc">周期性、小数据、有界延迟</div>
+          <div class="node-detail">HID · Hub 状态 · <code>bInterval</code></div>
+        </div>
+        <div class="node wide" data-mtitle="Isochronous（等时传输）" data-mbody="等时传输为实时音视频类应用保留固定带宽与时间片，不保证重传成功，允许丢包以维持时钟连续性，典型用于 UAC 音频流与 UVC 视频流。主机在微帧内为 isoc 事务预留预算，数据包带序号便于检测间隙；USB 3.x 增强多流与突发能力。调试需同时关注时钟同步、缓冲深度与 DMA 连续性，否则易出现破音或花屏。">
+          <div class="node-label"><span class="dot"></span>Type</div>
+          <div class="node-name">Isochronous</div>
+          <div class="node-desc">实时流、预留带宽、可容忍丢包</div>
+          <div class="node-detail">UAC · UVC · 同步端点 · 时间戳</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>选型提示：</strong>控制负责「管理与配置」，批量负责「大块尽力送达」，中断负责「低频事件及时性」，等时负责「连续媒体与时间片」。同一配置内各端点类型的组合必须符合规范对带宽与端点数量的限制。</div>
+  </div>
+
+  <!-- Tab 4: Type-C 与 PD -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">Type-C 连接与供电协商</div>
+    <div class="content-card">
+      <div class="layer">
+        <div class="node" data-mtitle="CC 引脚检测" data-mbody="CC1/CC2 通过上拉 Rp 与下拉 Rd 识别电缆方向、是否接入 Source/Sink 以及是否为音频适配器Accessory Mode。芯片测量 CC 电压决定哪条 SuperSpeed 对用作 TX/RX；未使用的 CC 可能用于 VCONN 为电子标签芯片供电。固件需处理翻转、双角色端口多次插拔与湿度过大导致的误判，否则会出现充电正常但 USB3 链路不训练的情况。">
+          <div class="node-label"><span class="dot"></span>Step 1</div>
+          <div class="node-name">CC 引脚检测</div>
+          <div class="node-desc">方向、角色附件、VCONN</div>
+          <div class="node-detail"><code>Rp/Rd</code> · 翻转 · eMarker · BMC 前置</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="角色协商（DFP / UFP / DRP）" data-mbody="DFP 默认对外提供下行面与 VBUS Source 倾向，UFP 为上行面与 Sink，DRP 可在连接时通过 CC 结果与策略切换为 Source 或 Sink 并可交换数据角色（DRD）。某些场景还需明确 Power Role 与 Data Role 独立交换（PR_Swap、DR_Swap）。Linux 上常由 Type-C 类驱动、tcpm 与 PD 策略协同，向用户空间上报 partner 能力。">
+          <div class="node-label"><span class="dot"></span>Step 2</div>
+          <div class="node-name">角色协商（DFP / UFP / DRP）</div>
+          <div class="node-desc">数据与供电角色、DRD 切换</div>
+          <div class="node-detail">tcpm · policy · PR_Swap / DR_Swap</div>
+        </div>
+      </div>
+      <div class="arrow-down"></div>
+      <div class="layer">
+        <div class="node" data-mtitle="PD 协商（电压 / 电流）" data-mbody="USB PD 在 CC 上使用 BMC 编码的 PD 消息协商固定或可编程电源档、PPS 微调、以及进入 Alternate Mode 的前置条件。Source 与 Sink 通过 Request/Accept/Reject 握手确定最终 VBUS 与最大电流；线缆电子标签可限制通过的电流能力。失败时回退至 Type-C 默认电流，系统需处理硬复位与软复位以从协议卡死恢复。">
+          <div class="node-label"><span class="dot"></span>Step 3</div>
+          <div class="node-name">PD 协商（电压 / 电流）</div>
+          <div class="node-desc">PDO、RDO、PPS 与线缆能力</div>
+          <div class="node-detail">Source Cap · Request · GoodCRC · 复位恢复</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">高速数据、显示与充电扩展</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="USB4 / Thunderbolt" data-mbody="USB4 在 Type-C 连接器上复用隧道化机制，可在同一链路上复用 USB3、DisplayPort 与 PCIe 流量，由路由器与适配层调度带宽。Thunderbolt 3/4 在生态上与 USB4 有交集，认证设备常保证更低抖动与菊花链拓扑；驱动与固件需处理链路训练、下行坞站拓扑与热插拔时的隧道重建，调试复杂度高于纯 USB3 主机端口。">
+          <div class="node-label"><span class="dot"></span>Extend</div>
+          <div class="node-name">USB4 / Thunderbolt</div>
+          <div class="node-desc">隧道化多协议、高带宽坞站</div>
+          <div class="node-detail">路由器 · DP/PCIe 隧道 · 认证生态</div>
+        </div>
+        <div class="node wide" data-mtitle="Alt Mode（DP / HDMI）" data-mbody="Alternate Mode 通过 Vendor Defined Message 在 PD 之上协商引脚复用，使 DisplayPort 或 HDMI TMDS 信号走 Type-C 的 SuperSpeed 对或专用 Lane。Sink 与 Source 需匹配引脚映射表与 EDID 路径；笔记本外接显示器常见 DP Alt Mode。错误配置可能导致仅充电无显示，需检查线缆是否支持该 Alt Mode 与正确的 E-mark 能力。">
+          <div class="node-label"><span class="dot"></span>Extend</div>
+          <div class="node-name">Alt Mode（DP / HDMI）</div>
+          <div class="node-desc">显示信号引脚复用与 DDC</div>
+          <div class="node-detail">VDM · DP Pin Assignment · TMDS</div>
+        </div>
+        <div class="node wide" data-mtitle="快充协议（QC / 厂商私有等）" data-mbody="除标准 PD 外，部分充电器实现 Quick Charge 或厂商私有脉冲/调压协议，通过 D+/D- 或 CC 侧信道通信；与纯 PD PPS 并存时需注意兼容性矩阵与发热控制。嵌入式产品若仅实现 Type-C 默认电流可能无法触发对方快充档，需在硬件上暴露正确的 Rd 与协议栈，并遵守电池温度与线缆 3A/5A 限制。">
+          <div class="node-label"><span class="dot"></span>Extend</div>
+          <div class="node-name">快充协议</div>
+          <div class="node-desc">PD PPS、QC 与私有握手并存</div>
+          <div class="node-detail">PDO 档位 · 线缆 5A · 热管理</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-banner">
+      <strong>Type-C 与传统 USB-A/B 的区别：</strong>传统接口固定数据与供电角色且多为单面插入，Type-C 通过 CC 与可选 PD 在同一连接器上统一正反插、角色交换与高功率供电，并可为 USB4/Alt Mode 预留扩展；但软件栈显著复杂化，需同时理解 USB 枚举、Type-C 状态机与 PD 消息，而不仅仅是「换了个更小的头」。
+    </div>
+  </div>
+
+  <!-- Tab 5: 实战工具箱 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">代码模板 · USB Gadget Function 驱动骨架</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="usb_function 注册" data-mbody="USB Gadget Function 驱动通过 DECLARE_USB_FUNCTION_INIT 宏注册，实现 usb_function_instance 和 usb_function 结构体。ConfigFS 提供用户态灵活配置 Gadget 组合的能力，替代了传统的硬编码 composite driver。">
+          <div class="node-label"><span class="dot"></span>骨架</div>
+          <div class="node-name">usb_function 注册</div>
+          <div class="node-desc">usb_function_instance · usb_function · ConfigFS binding</div>
+          <div class="node-detail"><code>DECLARE_USB_FUNCTION_INIT</code> · <code>libcomposite</code> · 动态组合</div>
+        </div>
+        <div class="node wide" data-mtitle="Endpoint 配置" data-mbody="bind 回调中通过 usb_ep_autoconfig 自动分配 Endpoint，定义 USB 描述符（Device/Config/Interface/Endpoint）。Bulk IN/OUT 端点用于大数据传输，Interrupt 端点用于状态通知。Super Speed 需额外提供 SS Companion 描述符。">
+          <div class="node-label"><span class="dot"></span>骨架</div>
+          <div class="node-name">Endpoint 配置</div>
+          <div class="node-desc">usb_ep_autoconfig · Bulk IN/OUT · descriptor 定义</div>
+          <div class="node-detail">Device/Config/Interface/EP · SS Companion</div>
+        </div>
+        <div class="node wide" data-mtitle="请求处理" data-mbody="数据传输通过 usb_ep_alloc_request 分配 usb_request，填充 buffer 后 usb_ep_queue 提交到 UDC。complete 回调在传输完成时被调用，需处理 status 判断成功/错误/取消。循环提交实现持续数据流。">
+          <div class="node-label"><span class="dot"></span>骨架</div>
+          <div class="node-name">请求处理</div>
+          <div class="node-desc">usb_request alloc/queue · complete 回调</div>
+          <div class="node-detail"><code>usb_ep_alloc_request</code> · <code>usb_ep_queue</code> · 状态与重投</div>
+        </div>
+        <div class="node wide" data-mtitle="ConfigFS 属性" data-mbody="通过 configfs_attribute 暴露参数（如 VID/PID/序列号/bulk 大小），用户态可在 /sys/kernel/config/usb_gadget/ 下灵活组合多个 function（如 adb+mtp+rndis）。UDC 绑定完成后 gadget 上线。">
+          <div class="node-label"><span class="dot"></span>骨架</div>
+          <div class="node-name">ConfigFS 属性</div>
+          <div class="node-desc">usb_function_instance attrs · 用户态配置</div>
+          <div class="node-detail"><code>configfs_attribute</code> · 多 Function 组合 · UDC 绑定</div>
+        </div>
+      </div>
+      <div class="info-banner">
+        <strong>模板文件：</strong><code>usb/usb_gadget_template.c</code>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">疑难杂症 · 快速排查</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="USB 设备不识别" data-mbody="现象：lsusb 无设备。排查：检查 VBUS 供电、ID 引脚与 OTG 检测逻辑、PHY 上电与初始化时序、设备树（DTS）中 USB 控制器与 PHY 节点、时钟与复位线是否正确。">
+          <div class="node-label"><span class="dot"></span>排查</div>
+          <div class="node-name">USB 设备不识别</div>
+          <div class="node-desc">现象：lsusb 无设备</div>
+          <div class="node-detail">VBUS / ID pin / OTG 检测 / PHY 初始化 / DTS</div>
+        </div>
+        <div class="node wide" data-mtitle="枚举失败" data-mbody="现象：设备出现又消失。排查：描述符长度与内容是否符合规范、端点 0 控制传输是否稳定、主机侧 UDC/Gadget 或设备侧固件是否在 SetConfiguration 后崩溃、UDC 驱动与 DMA 缓冲区对齐。">
+          <div class="node-label"><span class="dot"></span>排查</div>
+          <div class="node-name">枚举失败</div>
+          <div class="node-desc">现象：设备出现又消失</div>
+          <div class="node-detail">描述符错误 / EP0 控制传输 / UDC driver</div>
+        </div>
+        <div class="node wide" data-mtitle="传输速率低" data-mbody="现象：实际带宽远低于理论值。排查：Bulk 最大包长与突发描述、是否走 DMA 与缓存一致性、链路是 USB 2.0 还是 3.0、Hub 级联深度与 TT、主机调度与其他占用端点的竞争。">
+          <div class="node-label"><span class="dot"></span>排查</div>
+          <div class="node-name">传输速率低</div>
+          <div class="node-desc">现象：实际带宽远低于理论值</div>
+          <div class="node-detail">bulk 包大小 / DMA / USB 2.0 vs 3.0 / hub 级联</div>
+        </div>
+        <div class="node wide" data-mtitle="USB 转串口无数据" data-mbody="现象：ttyUSB 已创建但无通信。排查：CDC ACM 接口与备用设置、主机侧 cdc_acm 绑定、波特率与线路编码、硬件/软件流控（RTS/CTS）是否与对端一致、端点 STALL 或接口挂起。">
+          <div class="node-label"><span class="dot"></span>排查</div>
+          <div class="node-name">USB 转串口无数据</div>
+          <div class="node-desc">现象：ttyUSB 已创建但无通信</div>
+          <div class="node-detail">CDC ACM 配置 / 波特率 / flow control</div>
+        </div>
+        <div class="node wide" data-mtitle="Type-C 功能异常" data-mbody="现象：CC 检测失败或 PD 协商不成功。排查：TCPC 与 tcpm 驱动状态、CC 引脚与 Rp/Rd 电路、PD 策略与固件、线缆 eMarker、PR_Swap/DR_Swap 与 Alt Mode 冲突。">
+          <div class="node-label"><span class="dot"></span>排查</div>
+          <div class="node-name">Type-C 功能异常</div>
+          <div class="node-desc">现象：CC 检测失败或 PD 协商不成功</div>
+          <div class="node-detail">TCPC 驱动 / CC 引脚 / PD 状态机</div>
+        </div>
+        <div class="node wide" data-mtitle="Suspend 后 USB 断开" data-mbody="现象：休眠唤醒后设备消失。排查：设备与 Hub 的 remote wakeup 能力、PHY suspend/resume 时序、usb autosuspend 策略、电源域是否误关、唤醒 GPIO 与 extcon 事件。">
+          <div class="node-label"><span class="dot"></span>排查</div>
+          <div class="node-name">Suspend 后 USB 断开</div>
+          <div class="node-desc">现象：休眠唤醒后设备消失</div>
+          <div class="node-detail">wakeup 属性 / PHY suspend / autosuspend</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">关键调试工具</div>
+    <div class="content-card">
+      <div class="tip-card"><strong>命令与接口：</strong>lsusb -v（设备枚举详情）· usbmon（内核 USB 抓包）· Wireshark USB 过滤 · /sys/kernel/debug/usb · cat /sys/class/udc/ · dmesg | grep usb/dwc3/xhci</div>
+    </div>
+  </div>
+
+  <!-- Tab: 快稳省 -->
+  <div class="tab-panel" role="tabpanel">
+    <div class="section-title">USB 快稳省 · 摘要</div>
+    <div class="content-card">
+      <div class="node-grid">
+        <div class="node wide" data-mtitle="快 · USB 性能" data-mbody="传输性能提升：确保 USB 3.x 链路训练到最高速 SuperSpeed+；Bulk 传输使用最大 burst size（SS 最大 16 burst）；DMA 描述符环深度与 TRB 大小匹配 UDC 能力；Gadget 侧 request buffer 对齐 cache line 避免 partial flush。完整方法论见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>快</div>
+          <div class="node-name">快 · USB 传输性能</div>
+          <div class="node-desc">SS+ 链路训练 · Bulk burst · DMA 深度 · 对齐优化</div>
+          <div class="node-detail"><code>USB 3.x</code> · Burst · TRB · Cache line align</div>
+        </div>
+        <div class="node wide" data-mtitle="稳 · USB 稳定性" data-mbody="连接可靠性保障：EP0 控制传输超时重试与异常描述符容错；热插拔竞态保护（disconnect vs endpoint I/O）；Type-C CC 检测与 PD 状态机严格遵循规范防误触；DWC3 控制器 errata workaround 保证兼容性。详见 bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>稳</div>
+          <div class="node-name">稳 · USB 稳定性</div>
+          <div class="node-desc">EP0 容错 · 热插拔竞态 · PD 状态机 · DWC3 errata</div>
+          <div class="node-detail">Disconnect 保护 · CC debounce · Descriptor 校验</div>
+        </div>
+        <div class="node wide" data-mtitle="省 · USB 功耗" data-mbody="USB 功耗管理：Host 侧 autosuspend 在无活动时自动挂起设备；Device 侧 selective suspend 响应 host SET_FEATURE(SUSPEND)；PHY 在 suspend 时进入低功耗模式关闭 PLL；OTG ID 检测改用中断替代轮询降低待机电流。延伸阅读：bsp-快稳省 知识库。">
+          <div class="node-label"><span class="dot"></span>省</div>
+          <div class="node-name">省 · USB 功耗</div>
+          <div class="node-desc">Autosuspend · Selective suspend · PHY 低功耗 · ID 中断</div>
+          <div class="node-detail"><code>autosuspend</code> · PHY PLL off · OTG 中断检测</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>延伸阅读：</strong>详细内容请参阅独立知识库：<a href="../bsp-快稳省/" style="color:var(--pink-light);text-decoration:underline">bsp-快稳省/</a></div>
+  </div>
+
+  <footer>USB 接口知识图谱 · <span>xHCI · Gadget · 传输类型 · Type-C PD · 实战工具箱</span></footer>
+</div>
+
+<div id="modal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button type="button" class="modal-close" aria-label="关闭">&times;</button>
+    <div class="modal-title" id="mt"></div>
+    <div class="modal-body" id="mb"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab-btn'),panels=document.querySelectorAll('.tab-panel');
+  tabs.forEach(function(btn,i){btn.addEventListener('click',function(){
+    tabs.forEach(function(t){t.classList.remove('active')});panels.forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');if(panels[i])panels[i].classList.add('active');
+  })});
+  var ov=document.getElementById('modal'),mt=document.getElementById('mt'),mb=document.getElementById('mb');
+  function openM(t,b){mt.textContent=t||'';mb.textContent=b||'';ov.classList.add('active')}
+  function closeM(){ov.classList.remove('active')}
+  document.querySelectorAll('.node').forEach(function(n){n.addEventListener('click',function(e){
+    e.stopPropagation();
+    var t=n.getAttribute('data-mtitle')||'';var b=n.getAttribute('data-mbody')||'';if(t)openM(t,b);
+  })});
+  ov.querySelector('.modal-close').addEventListener('click',closeM);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeM()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+})();
+</script>
+</body>
+</html>
